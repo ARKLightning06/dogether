@@ -1,9 +1,16 @@
 package interface_adapter.signup;
 
+import interface_adapter.ViewModel;
+
 import java.util.ArrayList;
 import java.util.List;
 
-public class SignupViewModel {
+public class SignupViewModel extends ViewModel<SignupState> {
+
+    public SignupViewModel() {
+        super(VIEW_NAME);
+        setState(new SignupState());
+    }
 
     public static final String TITLE_LABEL = "Signup Page";
     public static final String USERNAME_LABEL = "Choose a username";
