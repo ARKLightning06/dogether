@@ -40,7 +40,7 @@ class EditTaskIntegrationTest {
         boardModel.setTaskIds(List.of("t1"));
         boardModel.setTaskNames(List.of("Original"));
         navigation = new ViewManagerModel();
-        navigation.setState(editor.getViewName());
+        navigation.setActiveViewName(editor.getViewName());
         EditTaskPresenter presenter = new EditTaskPresenter(editor, boardModel, navigation);
         controller = new EditTaskController(new EditTaskInteractor(dao, presenter));
     }
@@ -55,7 +55,7 @@ class EditTaskIntegrationTest {
         assertEquals(TaskStatus.IN_PROGRESS, saved.getStatus());
         assertEquals(List.of("Updated"), boardModel.getState().getTaskNames());
         assertEquals("", editor.getState().getTaskId());
-        assertEquals(boardModel.getViewName(), navigation.getState());
+        assertEquals(boardModel.getViewName(), navigation.getActiveViewName());
     }
 
     @Test
@@ -66,7 +66,7 @@ class EditTaskIntegrationTest {
         assertEquals(List.of("Original"), boardModel.getState().getTaskNames());
         assertEquals("Draft", editor.getState().getName());
         assertEquals("Task name cannot be empty.", editor.getState().getError());
-        assertEquals(editor.getViewName(), navigation.getState());
+        assertEquals(editor.getViewName(), navigation.getActiveViewName());
     }
 
     @Test
@@ -77,7 +77,7 @@ class EditTaskIntegrationTest {
         assertEquals("#FFFFFF", dao.getBoard("b1").getTask("t1").getColour());
         assertEquals("Enter a valid colour.", editor.getState().getError());
         assertEquals("Draft", editor.getState().getName());
-        assertEquals(editor.getViewName(), navigation.getState());
+        assertEquals(editor.getViewName(), navigation.getActiveViewName());
         assertEquals(List.of("Original"), boardModel.getState().getTaskNames());
     }
 }
