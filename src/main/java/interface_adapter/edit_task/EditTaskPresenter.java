@@ -59,7 +59,7 @@ public class EditTaskPresenter implements EditTaskOutputBoundary {
         editTaskViewModel.setState(new EditTaskState());
         editTaskViewModel.firePropertyChanged();
 
-        viewManagerModel.setState(boardViewModel.getViewName());
+        viewManagerModel.setActiveViewName(boardViewModel.getViewName());
         viewManagerModel.firePropertyChanged();
     }
 
