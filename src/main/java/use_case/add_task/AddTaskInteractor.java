@@ -90,9 +90,11 @@ public class AddTaskInteractor implements AddTaskInputBoundary {
             return;
         }
 
+        final Board updatedBoard = new Board(board);
+        updatedBoard.addTask(task);
+
         try {
-            board.addTask(task);
-            dataAccess.saveBoard(board);
+            dataAccess.saveBoard(updatedBoard);
         } catch (RuntimeException exception) {
             presenter.prepareFailView("Unable to save the task.");
             return;

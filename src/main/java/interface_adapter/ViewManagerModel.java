@@ -1,15 +1,25 @@
 package interface_adapter;
 
-/**
- * Manages the currently active view in the application.
- */
-public class ViewManagerModel extends ViewModel<String> {
-    private String activeViewName;
+import java.beans.PropertyChangeListener;
+import java.beans.PropertyChangeSupport;
 
-    /**
-     * Constructs the view manager model.
-     */
-    public ViewManagerModel() {
-        super("view manager");
+public class ViewManagerModel {
+    private String activeViewName;
+    private final PropertyChangeSupport support = new PropertyChangeSupport(this);
+
+    public String getActiveViewName() {
+        return activeViewName;
+    }
+
+    public void setActiveViewName(String activeViewName) {
+        this.activeViewName = activeViewName;
+    }
+
+    public void firePropertyChanged() {
+        support.firePropertyChange("view", null, this.activeViewName);
+    }
+
+    public void addPropertyChangeListener(PropertyChangeListener listener) {
+        support.addPropertyChangeListener(listener);
     }
 }

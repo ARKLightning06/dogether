@@ -1,6 +1,8 @@
 package use_case.add_task;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -35,7 +37,7 @@ public class AddTaskInputData {
         this.description = description;
         this.deadline = deadline;
         this.colour = colour;
-        this.assignees = assignees == null ? null : List.copyOf(assignees);
+        this.assignees = assignees == null ? null : Collections.unmodifiableList(new ArrayList<>(assignees));
     }
 
     /**

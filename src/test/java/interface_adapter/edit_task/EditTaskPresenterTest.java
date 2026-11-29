@@ -25,7 +25,7 @@ class EditTaskPresenterTest {
         editor = new EditTaskViewModel();
         board = new BoardViewModel();
         navigation = new ViewManagerModel();
-        navigation.setState(editor.getViewName());
+        navigation.setActiveViewName(editor.getViewName());
         editor.getState().setTaskId("t1");
         editor.getState().setName("Draft");
         board.setTaskIds(List.of("t1", "t2"));
@@ -42,7 +42,7 @@ class EditTaskPresenterTest {
         assertEquals(List.of("Updated", "Other"), board.getState().getTaskNames());
         assertEquals(List.of("t1", "t2"), board.getState().getTaskIds());
         assertEquals("", editor.getState().getTaskId());
-        assertEquals(board.getViewName(), navigation.getState());
+        assertEquals(board.getViewName(), navigation.getActiveViewName());
         assertEquals(1, editorEvents);
         assertEquals(1, boardEvents);
         assertEquals(1, navigationEvents);
@@ -54,7 +54,7 @@ class EditTaskPresenterTest {
         assertEquals("Draft", editor.getState().getName());
         assertEquals("t1", editor.getState().getTaskId());
         assertEquals("Board not found.", editor.getState().getError());
-        assertEquals(editor.getViewName(), navigation.getState());
+        assertEquals(editor.getViewName(), navigation.getActiveViewName());
         assertEquals(List.of("Original", "Other"), board.getState().getTaskNames());
         assertEquals(1, editorEvents);
         assertEquals(0, boardEvents);
