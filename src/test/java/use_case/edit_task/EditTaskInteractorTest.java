@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
-import use_case.DataAccessException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -37,13 +36,13 @@ class EditTaskInteractorTest {
 
         @Override
         public Board getBoard(String boardId) {
-            if (loadFails) throw new DataAccessException("load failed");
+            if (loadFails) throw new RuntimeException("load failed");
             return board.getId().equals(boardId) ? board : null;
         }
 
         @Override
         public void saveBoard(Board savedBoard) {
-            if (saveFails) throw new DataAccessException("save failed");
+            if (saveFails) throw new RuntimeException("save failed");
             board = savedBoard;
             saves++;
         }
