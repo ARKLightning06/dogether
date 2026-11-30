@@ -13,6 +13,9 @@ import use_case.DataAccessException;
 import use_case.add_sticker.AddStickerDataAccessInterface;
 import use_case.filter_tasks_by_status.FilterTasksDataAccessInterface;
 import use_case.view_completion_count.ViewCompletionCountDataAccessInterface;
+import use_case.load_dashboard.LoadDashboardDataAccessInterface;
+import java.util.ArrayList;
+import java.util.List;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -31,7 +34,7 @@ import java.util.Map;
  * the image itself is saved in the database. GIPHY stickers keep their GIPHY link.
  */
 public class FirebaseBoardDataAccessObject implements AddStickerDataAccessInterface,
-        FilterTasksDataAccessInterface, ViewCompletionCountDataAccessInterface {
+        FilterTasksDataAccessInterface, ViewCompletionCountDataAccessInterface, LoadDashboardDataAccessInterface{
     private static final MediaType JSON = MediaType.get("application/json");
     private static final String STORED_IMAGE_PREFIX = "pixabay-";
 
@@ -71,6 +74,36 @@ public class FirebaseBoardDataAccessObject implements AddStickerDataAccessInterf
             return converter.fromJson(boardId, new JSONObject(text), this::storeImage, imageDataByPlacement);
         } catch (IOException | JSONException ex) {
             throw new DataAccessException("Couldn't load board " + boardId, ex);
+        }
+    }
+
+    /**
+     Returns every board the user owns or is a member of
+     throws DataAccessException if Firebase can't be reached
+     */
+    @Override
+    public synchronized List<Board> getBoardsForUser(String username) {
+        final Request request = new Request.Builder().url(dbUrl + "/boards.json").get().build();
+        try (Response response = client.newCall(request).execute()) {
+            if (!response.isSuccessful() || response.body() == null) {
+                throw new DataAccessException("Firebase returned " + response.code());
+            }
+            final List<Board> result = new ArrayList<>();
+            final String text = response.body().string().trim();
+            if ("null".equals(text)) {
+                return result;
+            }
+            final JSONObject allBoards = new JSONObject(text);
+            for (String boardId : allBoards.keySet()) {
+                final Board board = converter.fromJson(boardId, allBoards.getJSONObject(boardId),
+                        this::storeImage, imageDataByPlacement);
+                if (board.hasMember(username)) {
+                    result.add(board);
+                }
+            }
+            return result;
+        } catch (IOException | JSONException ex) {
+            throw new DataAccessException("Couldn't load boards for " + username, ex);
         }
     }
 
