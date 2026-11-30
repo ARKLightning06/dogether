@@ -1,5 +1,6 @@
 package interface_adapter.login;
 
+import interface_adapter.ViewManagerModel;
 import use_case.login.LoginOutputBoundary;
 import use_case.login.LoginOutputData;
 import use_case.logout.LogoutOutputBoundary;
@@ -21,8 +22,8 @@ public class LoginPresenter implements LoginOutputBoundary {
         dashboardState.setUsername((loginOutputData.getUsername()));
         this.dashboardViewModel.notifyStateChanged();
 
-        this.viewManagerModel.setState(dashboardViewModel.VIEW_NAME);
-        this.viewManagerModel.notifyStateChanged();
+        this.viewManagerModel.setActiveViewName(dashboardViewModel.VIEW_NAME);
+        this.viewManagerModel.firePropertyChanged();
     }
 
     public void prepareFailView(String errorMessage) {
