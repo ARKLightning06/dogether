@@ -5,7 +5,6 @@ import interface_adapter.board.BoardState;
 import interface_adapter.board.BoardViewModel;
 import interface_adapter.filter_tasks_by_status.FilterTasksController;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -31,13 +30,6 @@ import javax.swing.JPanel;
  * list redraws when BoardViewModel fires.
  */
 public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
-    private static final Color PAPER = Color.WHITE;
-    private static final Color INK = new Color(0x2E2A26);
-    private static final Color MUTED = new Color(0x6E675F);
-    private static final Color LINE = new Color(0xEFEAE2);
-    private static final Color HIGHLIGHT = new Color(0xDEDAFB);
-    private static final Color ERROR = new Color(0xC0392B);
-
     private final BoardViewModel viewModel;
     private final FilterTasksController controller;
     private final JComboBox<TaskStatus> statusBox = new JComboBox<>(TaskStatus.values());
@@ -59,7 +51,7 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
         viewModel.addPropertyChangeListener(this);
 
         setLayout(new BorderLayout(0, 8));
-        setBackground(PAPER);
+        setBackground(Theme.WHITEBOARD);
         setBorder(BorderFactory.createEmptyBorder(14, 16, 14, 16));
 
         add(buildControls(), BorderLayout.NORTH);
@@ -82,8 +74,13 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
 
     /**
      * Runs the filter with the current status and checkbox choices.
+     * If no user is set yet, shows a message instead of calling the controller.
      */
     public void applyFilter() {
+        if (currentUsername == null || currentUsername.isBlank()) {
+            errorLabel.setText("Log in to filter tasks");
+            return;
+        }
         final TaskStatus status = (TaskStatus) statusBox.getSelectedItem();
         final List<String> members;
         if (onlyMineBox.isSelected()) {
@@ -137,12 +134,12 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
 
         final JLabel title = new HighlightLabel("Filter tasks");
         title.setFont(new Font(Font.SERIF, Font.ITALIC | Font.BOLD, 20));
-        title.setForeground(INK);
+        title.setForeground(Theme.TEXT);
 
         statusBox.setRenderer(new StatusRenderer());
         statusBox.setSelectedItem(TaskStatus.TO_DO);
         onlyMineBox.setOpaque(false);
-        onlyMineBox.setForeground(MUTED);
+        onlyMineBox.setForeground(Theme.MUTED);
         onlyMineBox.setFont(onlyMineBox.getFont().deriveFont(Font.PLAIN, 13f));
         statusBox.setFont(statusBox.getFont().deriveFont(Font.PLAIN, 13f));
 
@@ -155,16 +152,16 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
     private JList<String> buildResultsList() {
         final JList<String> list = new JList<>(results);
         list.setCellRenderer(new TaskRowRenderer());
-        list.setBackground(PAPER);
+        list.setBackground(Theme.WHITEBOARD);
         return list;
     }
 
     private JPanel buildFooter() {
         final JPanel footer = new JPanel(new BorderLayout());
         footer.setOpaque(false);
-        countLabel.setForeground(MUTED);
+        countLabel.setForeground(Theme.MUTED);
         countLabel.setFont(countLabel.getFont().deriveFont(Font.PLAIN, 12f));
-        errorLabel.setForeground(ERROR);
+        errorLabel.setForeground(Theme.ERROR);
         errorLabel.setFont(errorLabel.getFont().deriveFont(Font.PLAIN, 12f));
         footer.add(countLabel, BorderLayout.WEST);
         footer.add(errorLabel, BorderLayout.EAST);
@@ -209,14 +206,14 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
             final JLabel row = (JLabel) super.getListCellRendererComponent(
                     list, "•  " + value, index, isSelected, cellHasFocus);
             row.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createMatteBorder(0, 0, 1, 0, LINE),
+                    BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.LINE),
                     BorderFactory.createEmptyBorder(8, 6, 7, 6)));
-            row.setForeground(INK);
+            row.setForeground(Theme.TEXT);
             row.setFont(list.getFont().deriveFont(Font.PLAIN, 14f));
             if (isSelected) {
-                row.setBackground(HIGHLIGHT);
+                row.setBackground(Theme.LAVENDER);
             } else {
-                row.setBackground(PAPER);
+                row.setBackground(Theme.WHITEBOARD);
             }
             return row;
         }
@@ -234,7 +231,7 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
         protected void paintComponent(Graphics g) {
             final Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setColor(HIGHLIGHT);
+            g2.setColor(Theme.LAVENDER);
             final int textWidth = g2.getFontMetrics(getFont()).stringWidth(getText());
             final int top = getHeight() / 2;
             g2.fillRoundRect(0, top, textWidth + 6, getHeight() - top - 2, 8, 8);

@@ -1,6 +1,7 @@
 package view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import interface_adapter.board.BoardViewModel;
 import interface_adapter.view_completion_count.ViewCompletionCountController;
@@ -59,5 +60,14 @@ class CompletionCountPanelTest {
         new ViewCompletionCountPresenter(viewModel).prepareFailView("Board not found");
 
         assertEquals(0, panel.getBarPercent());
+    }
+
+    @Test
+    void refreshDoesNothingWithoutAUsername() {
+        panel.setCurrentUsername(null);
+
+        panel.refresh();
+
+        assertNull(lastInput);
     }
 }

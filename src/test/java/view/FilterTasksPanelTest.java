@@ -1,6 +1,7 @@
 package view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import entity.TaskStatus;
@@ -72,5 +73,16 @@ class FilterTasksPanelTest {
         assertEquals("To do", FilterTasksPanel.readable(TaskStatus.TO_DO));
         assertEquals("In progress", FilterTasksPanel.readable(TaskStatus.IN_PROGRESS));
         assertEquals("Done", FilterTasksPanel.readable(TaskStatus.DONE));
+    }
+
+    @Test
+    void noUsernameShowsAMessageInsteadOfFiltering() {
+        panel.setCurrentUsername(null);
+        lastInput = null;
+
+        panel.getOnlyMineBox().doClick();
+
+        assertNull(lastInput);
+        assertEquals("Log in to filter tasks", panel.getErrorLabel().getText());
     }
 }

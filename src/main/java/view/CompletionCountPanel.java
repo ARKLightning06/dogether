@@ -3,7 +3,6 @@ package view;
 import interface_adapter.board.BoardState;
 import interface_adapter.board.BoardViewModel;
 import interface_adapter.view_completion_count.ViewCompletionCountController;
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -24,12 +23,6 @@ import javax.swing.JPanel;
  * with other use cases.
  */
 public class CompletionCountPanel extends JPanel implements PropertyChangeListener {
-    private static final Color PILL = Color.WHITE;
-    private static final Color BORDER = new Color(0xE6DFD4);
-    private static final Color INK = new Color(0x2E2A26);
-    private static final Color MUTED = new Color(0x6E675F);
-    private static final Color TRACK = new Color(0xEFEAE2);
-    private static final Color FILL = new Color(0x8FD3B8);
     private static final int ARC = 30;
 
     private final BoardViewModel viewModel;
@@ -54,9 +47,9 @@ public class CompletionCountPanel extends JPanel implements PropertyChangeListen
         setBorder(BorderFactory.createEmptyBorder(7, 14, 7, 14));
 
         final JLabel title = new JLabel("Your progress");
-        title.setForeground(MUTED);
+        title.setForeground(Theme.MUTED);
         title.setFont(title.getFont().deriveFont(Font.PLAIN, 12f));
-        countLabel.setForeground(INK);
+        countLabel.setForeground(Theme.TEXT);
         countLabel.setFont(countLabel.getFont().deriveFont(Font.PLAIN, 12f));
 
         add(title);
@@ -75,9 +68,12 @@ public class CompletionCountPanel extends JPanel implements PropertyChangeListen
 
     /**
      * Asks for a fresh count for the current user and board. Call this when the
-     * board opens and after a task is completed.
+     * board opens and after a task is completed. Does nothing if no user is set.
      */
     public void refresh() {
+        if (currentUsername == null || currentUsername.isBlank()) {
+            return;
+        }
         controller.execute(currentUsername, viewModel.getState().getBoardId());
     }
 
@@ -105,9 +101,9 @@ public class CompletionCountPanel extends JPanel implements PropertyChangeListen
     protected void paintComponent(Graphics g) {
         final Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g2.setColor(PILL);
+        g2.setColor(Theme.WHITEBOARD);
         g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, ARC, ARC);
-        g2.setColor(BORDER);
+        g2.setColor(Theme.FRAME);
         g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, ARC, ARC);
         g2.dispose();
         super.paintComponent(g);
@@ -144,9 +140,9 @@ public class CompletionCountPanel extends JPanel implements PropertyChangeListen
             final Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             final int y = (getHeight() - HEIGHT) / 2;
-            g2.setColor(TRACK);
+            g2.setColor(Theme.PROGRESS_TRACK);
             g2.fillRoundRect(0, y, getWidth(), HEIGHT, HEIGHT, HEIGHT);
-            g2.setColor(FILL);
+            g2.setColor(Theme.PROGRESS_FILL);
             g2.fillRoundRect(0, y, getWidth() * percent() / 100, HEIGHT, HEIGHT, HEIGHT);
             g2.dispose();
         }
