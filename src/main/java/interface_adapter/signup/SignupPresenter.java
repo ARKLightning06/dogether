@@ -1,5 +1,6 @@
 package interface_adapter.signup;
 
+import interface_adapter.ViewManagerModel;
 import interface_adapter.login.LoginViewModel;
 import use_case.signup.SignupOutputBoundary;
 import use_case.signup.SignupOutputData;
@@ -22,8 +23,8 @@ public class SignupPresenter implements SignupOutputBoundary {
         loginState.setUsername(signupOutputData.getUsername());
         loginViewModel.notifyStateChanged();
 
-        viewManagerModel.setState(LoginViewModel.VIEW_NAME);
-        viewManagerModel.notifyViewChanged();
+        viewManagerModel.setActiveViewName(LoginViewModel.VIEW_NAME);
+        viewManagerModel.firePropertyChanged();
     }
 
     public void prepareFailView(String errorMessage) {
@@ -33,7 +34,7 @@ public class SignupPresenter implements SignupOutputBoundary {
     }
 
     public void switchToLoginView() {
-        viewManagerModel.setState(LoginViewModel.VIEW_NAME);
-        viewManagerModel.notifyViewChanged();
+        viewManagerModel.setActiveViewName(LoginViewModel.VIEW_NAME);
+        viewManagerModel.firePropertyChanged();
     }
 }
