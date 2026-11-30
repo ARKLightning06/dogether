@@ -16,7 +16,7 @@ public class CreateBoardState {
     private Map<String, Permission> invitees = new HashMap<>();
 
     // Error message to display if board creation fails (null when no error exists)
-    private String error = null;
+    private String error = "";
 
     /**
      * Gets the current board title in the state.
@@ -57,7 +57,7 @@ public class CreateBoardState {
     /**
      * Gets the current error message, if any.
      *
-     * @return The error message string, or null if there is no error.
+     * @return The error message string, or "" if there is no error.
      */
     public String getError() {
         return error;
@@ -66,7 +66,7 @@ public class CreateBoardState {
     /**
      * Sets an error message to be displayed by the view.
      *
-     * @param error The error message string, or null to clear the error.
+     * @param error The error message string, or "" to clear the error.
      */
     public void setError(String error) {
         this.error = error;
