@@ -13,26 +13,26 @@ class ThemeTest {
 
     @Test
     void pastelsCycleThroughFiveColours() {
-        assertEquals(Theme.PINK, Theme.pastel(0));
-        assertEquals(Theme.SKY, Theme.pastel(4));
-        assertEquals(Theme.PINK, Theme.pastel(5));
+        assertEquals(Theme.PINK, Theme.getPastel(0));
+        assertEquals(Theme.SKY, Theme.getPastel(4));
+        assertEquals(Theme.PINK, Theme.getPastel(5));
     }
 
     @Test
     void neighbouringListsGetDifferentPastels() {
-        assertNotEquals(Theme.pastel(0), Theme.pastel(1));
+        assertNotEquals(Theme.getPastel(0), Theme.getPastel(1));
     }
 
     @Test
     void negativeIndexStillGivesAPastel() {
-        assertEquals(Theme.SKY, Theme.pastel(-1));
+        assertEquals(Theme.SKY, Theme.getPastel(-1));
     }
 
     @Test
     void fontsUseTheRequestedSizeAndStyle() {
-        final Font body = Theme.body(Font.PLAIN, 13f);
+        final Font body = Theme.getBodyFont(Font.PLAIN, 13f);
         assertEquals(13f, body.getSize2D());
         assertEquals(Font.PLAIN, body.getStyle());
-        assertEquals(Font.BOLD, Theme.title(20f).getStyle());
+        assertEquals(Font.BOLD, Theme.getTitleFont(20f).getStyle());
     }
 }

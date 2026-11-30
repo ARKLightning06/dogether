@@ -63,7 +63,7 @@ public final class Theme {
      * @param size the font size
      * @return the title font
      */
-    public static Font title(float size) {
+    public static Font getTitleFont(float size) {
         return font(TITLE_FONT, Font.SERIF, Font.BOLD, size);
     }
 
@@ -74,7 +74,7 @@ public final class Theme {
      * @param size the font size
      * @return the body font
      */
-    public static Font body(int style, float size) {
+    public static Font getBodyFont(int style, float size) {
         return font(BODY_FONT, Font.SANS_SERIF, style, size);
     }
 
@@ -85,7 +85,7 @@ public final class Theme {
      * @param index the position of the list or board, starting at 0
      * @return one of the five pastel colours
      */
-    public static Color pastel(int index) {
+    public static Color getPastel(int index) {
         return PASTELS.get(Math.floorMod(index, PASTELS.size()));
     }
 
