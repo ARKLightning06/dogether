@@ -12,22 +12,40 @@ import java.beans.PropertyChangeListener;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Swing view panel for creating a new board.
+ * Allows the user to enter a board title, add invitees with specific permissions,
+ * and submit the creation request via {@link CreateBoardController}.
+ */
 public class CreateBoardView extends JPanel implements PropertyChangeListener {
+    // ViewModel and Controller following the Clean Architecture / MVVM pattern
     private final CreateBoardViewModel createBoardViewModel;
     private final CreateBoardController createBoardController;
 
+    // Input fields and controls for board title and invitee management
     private final JTextField titleInputField = new JTextField(20);
     private final JTextField inviteeUsernameField = new JTextField(15);
     private final JComboBox<Permission> permissionComboBox = new JComboBox<>(Permission.values());
     private final DefaultListModel<String> inviteeListModel = new DefaultListModel<>();
+
+    // Tracks staged invitees and their selected permissions before board submission
     private final Map<String, Permission> currentInvitees = new HashMap<>();
 
+    // UI labels and action buttons
     private final JLabel errorLabel = new JLabel();
     private final JButton addInviteeButton = new JButton("Add Invitee");
     private final JButton createButton = new JButton("Create Board");
 
+    // Username of the currently logged-in user who will own the board
     private String currentUsername;
 
+    /**
+     * Constructs a CreateBoardView panel, initializes all UI components and layout panels,
+     * and attaches action listeners for adding invitees and creating the board.
+     *
+     * @param createBoardViewModel  The ViewModel holding the Create Board form state.
+     * @param createBoardController The controller used to trigger board creation.
+     */
     public CreateBoardView(CreateBoardViewModel createBoardViewModel,
                            CreateBoardController createBoardController) {
         this.createBoardViewModel = createBoardViewModel;
@@ -64,6 +82,7 @@ public class CreateBoardView extends JPanel implements PropertyChangeListener {
         JPanel actionPanel = new JPanel();
         actionPanel.add(createButton);
 
+        // Stage an invitee with their selected permission when "Add Invitee" is clicked
         addInviteeButton.addActionListener(e -> {
             String username = inviteeUsernameField.getText().trim();
             Permission permission = (Permission) permissionComboBox.getSelectedItem();
@@ -74,6 +93,7 @@ public class CreateBoardView extends JPanel implements PropertyChangeListener {
             }
         });
 
+        // Delegate board creation to the controller when "Create Board" is clicked
         createButton.addActionListener(e -> {
             String title = titleInputField.getText();
             createBoardController.execute(
@@ -83,6 +103,7 @@ public class CreateBoardView extends JPanel implements PropertyChangeListener {
             );
         });
 
+        // Assemble all sub-panels vertically into the main view
         add(header);
         add(titlePanel);
         add(invitePanel);
@@ -91,10 +112,18 @@ public class CreateBoardView extends JPanel implements PropertyChangeListener {
         add(actionPanel);
     }
 
+    /**
+     * Sets the username of the currently logged-in user creating the board.
+     *
+     * @param currentUsername The active user's username.
+     */
     public void setCurrentUsername(String currentUsername) {
         this.currentUsername = currentUsername;
     }
 
+    /**
+     * Synchronizes the visual {@link JList} model with the current map of staged invitees.
+     */
     private void refreshInviteeList() {
         inviteeListModel.clear();
         for (Map.Entry<String, Permission> entry : currentInvitees.entrySet()) {
@@ -102,12 +131,21 @@ public class CreateBoardView extends JPanel implements PropertyChangeListener {
         }
     }
 
+    /**
+     * Updates the UI whenever {@link CreateBoardViewModel} fires a property change event.
+     * Displays validation/creation errors if non-empty, or resets/syncs the form fields otherwise.
+     *
+     * @param evt The property change event containing the updated {@link CreateBoardState}.
+     */
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
         CreateBoardState state = (CreateBoardState) evt.getNewValue();
-        if (state.getError() != null) {
+        // Check for both null and empty string so an empty error resets the form cleanly
+        if (state.getError() != null && !state.getError().isEmpty()) {
+            // Show error message without clearing user input
             errorLabel.setText(state.getError());
         } else {
+            // Clear error and sync input fields with the updated state
             errorLabel.setText("");
             titleInputField.setText(state.getTitle());
             currentInvitees.clear();
