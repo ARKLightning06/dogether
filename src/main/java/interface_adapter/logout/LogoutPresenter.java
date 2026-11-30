@@ -1,5 +1,7 @@
 package interface_adapter.logout;
 
+import interface_adapter.ViewManagerModel;
+import interface_adapter.login.LoginViewModel;
 import use_case.logout.LogoutOutputBoundary;
 import use_case.logout.LogoutOutputData;
 
@@ -23,7 +25,7 @@ public class LogoutPresenter implements LogoutOutputBoundary {
         dashboardViewModel.setState(dashboardState);
         dashboardViewModel.notifyStateChanged;
 
-        this.viewManagerModel.setState(loginViewModel.VIEW_NAME);
-        this.viewManagerModel.notifyStateChanged
+        this.viewManagerModel.setActiveViewName(loginViewModel.VIEW_NAME);
+        this.viewManagerModel.firePropertyChanged();
     }
 }
