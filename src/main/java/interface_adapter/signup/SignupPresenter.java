@@ -6,12 +6,12 @@ import use_case.signup.SignupOutputData;
 
 public class SignupPresenter implements SignupOutputBoundary {
 
-    private SignupViewModel signupViewModel;
-    private LoginViewModel loginViewModel;
-    private ViewManagerModel viewManagerModel;
+    private final SignupViewModel signupViewModel;
+    private final LoginViewModel loginViewModel;
+    private final ViewManagerModel viewManagerModel;
 
-    public SignupPresenter(ViewManagerModel viewManagerModel, LoginViewModel loginViewModel,
-                           SignupViewModel signupViewModel){
+    public SignupPresenter(SignupViewModel signupViewModel, LoginViewModel loginViewModel,
+                           ViewManagerModel viewManagerModel){
         this.viewManagerModel =viewManagerModel;
         this.loginViewModel = loginViewModel;
         this.signupViewModel = signupViewModel;
