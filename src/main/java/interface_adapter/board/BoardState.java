@@ -21,6 +21,12 @@ public class BoardState {
     private String error = "";
     private String completionLabel = "";
 
+    // Result of the most recent successful Complete Task operation.
+    private String lastCompletedTaskId;
+    private int lastTaskCompletedCount;
+    private int lastTaskAssignedCount;
+    private boolean lastTaskFullyComplete;
+
     public String getBoardId() {
         return boardId;
     }
@@ -107,5 +113,64 @@ public class BoardState {
 
     public void setCompletionLabel(String completionLabel) {
         this.completionLabel = completionLabel;
+    }
+
+    /**
+     * Stores the latest task-specific completion result independently of board-wide progress.
+     *
+     * @param taskId the completed task identifier
+     * @param completed the number of completed assignees
+     * @param assigned the number of assigned members
+     * @param fullyComplete whether all assignees have completed the task
+     */
+    public void setLastTaskCompletion(String taskId, int completed, int assigned,
+                                      boolean fullyComplete) {
+        this.lastCompletedTaskId = taskId;
+        this.lastTaskCompletedCount = completed;
+        this.lastTaskAssignedCount = assigned;
+        this.lastTaskFullyComplete = fullyComplete;
+    }
+
+    /**
+     * Clears the latest task completion result.
+     */
+    public void clearLastTaskCompletion() {
+        setLastTaskCompletion(null, 0, 0, false);
+    }
+
+    /**
+     * Returns the latest completed task identifier, or null if absent.
+     *
+     * @return the latest completed task identifier, or null if absent
+     */
+    public String getLastCompletedTaskId() {
+        return lastCompletedTaskId;
+    }
+
+    /**
+     * Returns the latest task's completed assignee count.
+     *
+     * @return the latest task's completed assignee count
+     */
+    public int getLastTaskCompletedCount() {
+        return lastTaskCompletedCount;
+    }
+
+    /**
+     * Returns the latest task's total assignee count.
+     *
+     * @return the latest task's total assignee count
+     */
+    public int getLastTaskAssignedCount() {
+        return lastTaskAssignedCount;
+    }
+
+    /**
+     * Returns whether the latest task is fully complete.
+     *
+     * @return whether the latest task is fully complete
+     */
+    public boolean isLastTaskFullyComplete() {
+        return lastTaskFullyComplete;
     }
 }

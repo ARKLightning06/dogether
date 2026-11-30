@@ -3,6 +3,7 @@ package data_access;
 import entity.Board;
 import use_case.add_sticker.AddStickerDataAccessInterface;
 import use_case.add_task.AddTaskDataAccessInterface;
+import use_case.complete_task.CompleteTaskDataAccessInterface;
 import use_case.edit_task.EditTaskDataAccessInterface;
 import use_case.filter_tasks_by_status.FilterTasksDataAccessInterface;
 import use_case.view_completion_count.ViewCompletionCountDataAccessInterface;
@@ -15,7 +16,8 @@ import java.util.Map;
  */
 public class InMemoryBoardDataAccessObject implements AddStickerDataAccessInterface,
         FilterTasksDataAccessInterface, ViewCompletionCountDataAccessInterface,
-        EditTaskDataAccessInterface, AddTaskDataAccessInterface {
+        EditTaskDataAccessInterface, AddTaskDataAccessInterface,
+        CompleteTaskDataAccessInterface {
     private final Map<String, Board> boards = new HashMap<>();
 
     @Override
