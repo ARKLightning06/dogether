@@ -68,7 +68,7 @@ class ViewCompletionCountInteractorTest {
     }
 
     private static Task makeTask(String id, String name, String... assignees) {
-        return new Task(id, name, "desc", LocalDate.of(2026, 12, 1), "#FFF",
+        return new Task(id, name, "desc", LocalDate.of(2026, 12, 1), "#FFFFFF",
                 Arrays.asList(assignees));
     }
 
