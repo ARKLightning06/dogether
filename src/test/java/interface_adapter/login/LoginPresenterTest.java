@@ -5,8 +5,6 @@ import interface_adapter.dashboard.DashboardViewModel;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.login.LoginOutputData;
-import use_case.signup.SignupOutputData;
-import view.DashboardView;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
