@@ -10,9 +10,12 @@ import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Tests for InMemoryBoardDataAccessObject.getBoardsForUser.
+ */
 public class InMemoryBoardDataAccessObjectTest {
 
-    /**Checks that the user can only see the boards they have access tp*/
+    /** Checks that the user can only see the boards they have access to. */
     @Test
     void getBoardsForUser_returnsOwnedAndSharedBoardsOnly() {
         InMemoryBoardDataAccessObject dataAccess = new InMemoryBoardDataAccessObject();
@@ -26,8 +29,8 @@ public class InMemoryBoardDataAccessObjectTest {
         dataAccess.saveBoard(sharedBoard);
 
         List<Board> boards = dataAccess.getBoardsForUser("vida");
-        List<String> ids =new ArrayList<>();
-        for (Board board:boards){
+        List<String> ids = new ArrayList<>();
+        for (Board board : boards) {
             ids.add(board.getId());
         }
         Collections.sort(ids);
@@ -35,7 +38,7 @@ public class InMemoryBoardDataAccessObjectTest {
 
     }
 
-    /**Checks that a user with no boards gets an empty list*/
+    /** Checks that a user with no boards gets an empty list. */
     @Test
     void getBoardsForUser_noBoards_returnsEmptyList() {
         // Arrange: a new, empty InMemoryBoardDataAccessObject

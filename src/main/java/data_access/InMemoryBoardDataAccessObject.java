@@ -18,7 +18,7 @@ import java.util.List;
  */
 public class InMemoryBoardDataAccessObject implements AddStickerDataAccessInterface,
         FilterTasksDataAccessInterface, ViewCompletionCountDataAccessInterface,
-        EditTaskDataAccessInterface, AddTaskDataAccessInterface, LoadDashboardDataAccessInterface{
+        EditTaskDataAccessInterface, AddTaskDataAccessInterface, LoadDashboardDataAccessInterface {
     private final Map<String, Board> boards = new HashMap<>();
 
     @Override

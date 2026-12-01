@@ -81,8 +81,11 @@ public class FirebaseBoardDataAccessObject implements AddStickerDataAccessInterf
     }
 
     /**
-     *Returns every board the user owns or is a member of
-     *throws DataAccessException if Firebase can't be reached
+     * Returns every board the user owns or is a member of.
+     *
+     * @param username the user whose boards to find
+     * @return the user's boards, or an empty list if they have none
+     * @throws DataAccessException if Firebase can't be reached
      */
     @Override
     public synchronized List<Board> getBoardsForUser(String username) {
