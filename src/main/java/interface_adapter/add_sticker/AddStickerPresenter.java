@@ -30,6 +30,7 @@ public class AddStickerPresenter implements AddStickerOutputBoundary {
         viewModel.setPlacementIds(placementIds);
         viewModel.setImageUrls(imageUrls);
         viewModel.setPositions(positions);
+        viewModel.setStars(outputData.getRemainingStars());
         viewModel.setError("");
         viewModel.firePropertyChanged();
     }
