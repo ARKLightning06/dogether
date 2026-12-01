@@ -77,10 +77,10 @@ class FilterTasksInteractorTest {
     }
 
     private static Task makeTask(String id, String name, TaskStatus status, String... assignees) {
-        Task task = new Task(id, name, "desc", LocalDate.of(2026, 12, 1), "#FFF",
+        Task task = new Task(id, name, "desc", LocalDate.of(2026, 12, 1), "#FFFFFF",
                 Arrays.asList(assignees));
         if (status == TaskStatus.IN_PROGRESS) {
-            task.update(name, "desc", null, "#FFF", Arrays.asList(assignees), TaskStatus.IN_PROGRESS);
+            task.update(name, "desc", null, "#FFFFFF", Arrays.asList(assignees), TaskStatus.IN_PROGRESS);
         } else if (status == TaskStatus.DONE && assignees.length > 0) {
             for (String a : assignees) {
                 task.markCompleteBy(a);
