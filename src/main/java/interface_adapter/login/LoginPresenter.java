@@ -5,7 +5,6 @@ import interface_adapter.dashboard.DashboardState;
 import interface_adapter.dashboard.DashboardViewModel;
 import use_case.login.LoginOutputBoundary;
 import use_case.login.LoginOutputData;
-import use_case.logout.LogoutOutputBoundary;
 
 public class LoginPresenter implements LoginOutputBoundary {
     private final LoginViewModel loginViewModel;
@@ -24,7 +23,7 @@ public class LoginPresenter implements LoginOutputBoundary {
         dashboardState.setUsername((loginOutputData.getUsername()));
         this.dashboardViewModel.firePropertyChanged();
 
-        this.viewManagerModel.setActiveViewName(dashboardViewModel.VIEW_NAME);
+        this.viewManagerModel.setActiveViewName(DashboardViewModel.VIEW_NAME);
         this.viewManagerModel.firePropertyChanged();
     }
 
