@@ -20,17 +20,6 @@ import javax.swing.JPanel;
 /**
  * The board view: everything a member sees once they open a board.
  *
- * <pre>
- * +---------------------------------------------------------------+
- * | Board title                                    [★ 3] [Shop]   |
- * | (error message, only when something goes wrong)               |
- * | (Your progress ====---- 1 of 3)                  [+ Add task] |
- * +-------------------------------------------+-------------------+
- * |  whiteboard: task list cards              |  Filter tasks     |
- * |  (stickers float on top)                  |                   |
- * +-------------------------------------------+-------------------+
- * </pre>
- *
  * The screen doesn't create any controllers itself. It is given the parts that
  * are already built (by the app builder or a demo), places them, and keeps the
  * title and star count in sync with BoardViewModel. Each part still listens to
