@@ -39,7 +39,7 @@ import use_case.edit_task.EditTaskInteractor;
 import use_case.filter_tasks_by_status.FilterTasksInteractor;
 import use_case.search_sticker.SearchStickerInteractor;
 import use_case.view_completion_count.ViewCompletionCountInteractor;
-import view.BoardScreen;
+import view.BoardView;
 import view.CompletionCountPanel;
 import view.EditTaskView;
 import view.FilterTasksPanel;
@@ -50,12 +50,12 @@ import view.StickerPanel;
 import view.TaskListsPanel;
 
 /**
- * Opens the board screen on a sample board kept in memory, so it can be shown
+ * Opens the board view on a sample board kept in memory, so it can be shown
  * before log in, the dashboard and Open board are connected.
  * Everything except sticker search works offline. Sticker search needs the
  * GIPHY_API_KEY and PIXABAY_API_KEY environment variables.
  */
-public final class BoardScreenDemo {
+public final class BoardViewDemo {
     private static final String USER = "mavi";
     private static final String BOARD_ID = "demo-board";
     private static final int STARS = 3;
@@ -91,17 +91,17 @@ public final class BoardScreenDemo {
                             new GiphyStickerDataAccessObject(System.getenv("GIPHY_API_KEY"))))),
                     new SearchStickerPresenter(searchViewModel)));
 
-    private BoardScreenDemo() {
+    private BoardViewDemo() {
         boards.saveBoard(sampleBoard());
     }
 
     /**
-     * Builds every use case the board screen needs and opens it.
+     * Builds every use case the board view needs and opens it.
      *
      * @param args not used
      */
     public static void main(String[] args) {
-        final BoardScreenDemo demo = new BoardScreenDemo();
+        final BoardViewDemo demo = new BoardViewDemo();
         SwingUtilities.invokeLater(demo::openWindow);
     }
 
@@ -115,27 +115,27 @@ public final class BoardScreenDemo {
                 new StickerPanel(searchViewModel, searchController), stickerLayer);
         final JDialog editorDialog = buildTaskEditor(frame);
 
-        final BoardScreen screen = new BoardScreen(boardViewModel, new StarsShopBar(shop),
+        final BoardView boardView = new BoardView(boardViewModel, new StarsShopBar(shop),
                 new CompletionCountPanel(boardViewModel, countController),
                 new FilterTasksPanel(boardViewModel, filterController),
                 new TaskListsPanel(boardViewModel), stickerLayer,
                 () -> editorDialog.setVisible(true));
-        screen.setCurrentUsername(USER);
+        boardView.setCurrentUsername(USER);
 
         // When the task editor saves, its presenter switches back to the board:
         // close the editor and reload the board so the new task shows in its list.
         viewManagerModel.addPropertyChangeListener(event -> {
-            if (BoardScreen.VIEW_NAME.equals(viewManagerModel.getActiveViewName())) {
+            if (BoardView.VIEW_NAME.equals(viewManagerModel.getActiveViewName())) {
                 editorDialog.setVisible(false);
                 openBoard(boards.getBoard(BOARD_ID), boardViewModel);
-                screen.refresh();
+                boardView.refresh();
             }
         });
 
         openBoard(boards.getBoard(BOARD_ID), boardViewModel);
-        screen.refresh();
+        boardView.refresh();
 
-        frame.setContentPane(screen);
+        frame.setContentPane(boardView);
         frame.setSize(1100, 720);
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
@@ -154,7 +154,7 @@ public final class BoardScreenDemo {
 
     /**
      * Stands in for Vida's Open board presenter until it exists: copies the board
-     * into BoardViewModel the way the board screen expects. A task with one assignee
+     * into BoardViewModel the way the board view expects. A task with one assignee
      * goes in that person's list, and a task with several goes in "Shared".
      *
      * @param board the board to show
@@ -204,17 +204,17 @@ public final class BoardScreenDemo {
                 "#F9D5E2", List.of(USER, "andrew", "marina"));
         final Task uml = tasks.create("Update UML diagram", "", today.plusDays(2), "#D3E6F9", List.of("andrew"));
         final Task filterTests = tasks.create("Write filter tests", "", today.plusDays(3), "#C9EEDD", List.of(USER));
-        final Task boardScreen = tasks.create("Build board screen", "", today.plusDays(4), "#DEDAFB", List.of(USER));
+        final Task buildTask = tasks.create("Build board view", "", today.plusDays(4), "#DEDAFB", List.of(USER));
         final Task stickers = tasks.create("Pick sticker packs", "", today.plusDays(5), "#FBE3B2", List.of("marina"));
         final Task room = tasks.create("Book study room", "", today, "#FBE3B2", List.of(USER, "andrew"));
-        for (Task task : List.of(readme, uml, filterTests, boardScreen, stickers, room)) {
+        for (Task task : List.of(readme, uml, filterTests, buildTask, stickers, room)) {
             board.addTask(task);
         }
         filterTests.markCompleteBy(USER);
         room.markCompleteBy(USER);
         room.markCompleteBy("andrew");
-        boardScreen.update(boardScreen.getName(), boardScreen.getDescription(), boardScreen.getDeadline(),
-                boardScreen.getColour(), boardScreen.getAssignees(), TaskStatus.IN_PROGRESS);
+        buildTask.update(buildTask.getName(), buildTask.getDescription(), buildTask.getDeadline(),
+                buildTask.getColour(), buildTask.getAssignees(), TaskStatus.IN_PROGRESS);
         return board;
     }
 }

@@ -1,6 +1,7 @@
 package view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import interface_adapter.board.BoardViewModel;
@@ -12,13 +13,13 @@ import use_case.filter_tasks_by_status.FilterTasksInputData;
 import use_case.view_completion_count.ViewCompletionCountInputData;
 
 /**
- * Tests that BoardScreen shows the board's title, passes the user to its panels,
+ * Tests that BoardView shows the board's title, passes the user to its panels,
  * and runs the add task action. The stars bar and sticker layer are left out here,
  * because the shop opens a window, which tests can't do without a screen.
  */
-class BoardScreenTest {
+class BoardViewTest {
     private BoardViewModel viewModel;
-    private BoardScreen screen;
+    private BoardView boardView;
     private FilterTasksInputData lastFilter;
     private ViewCompletionCountInputData lastCount;
     private int addTaskClicks;
@@ -31,7 +32,7 @@ class BoardScreenTest {
                 new ViewCompletionCountController(in -> lastCount = in));
         final FilterTasksPanel filter = new FilterTasksPanel(viewModel,
                 new FilterTasksController(in -> lastFilter = in));
-        screen = new BoardScreen(viewModel, null, completion, filter,
+        boardView = new BoardView(viewModel, null, completion, filter,
                 new TaskListsPanel(viewModel), null, () -> addTaskClicks++);
     }
 
@@ -40,21 +41,21 @@ class BoardScreenTest {
         viewModel.setTitle("Study group");
         viewModel.firePropertyChanged();
 
-        assertEquals("Study group", screen.getTitleLabel().getText());
+        assertEquals("Study group", boardView.getTitleLabel().getText());
     }
 
     @Test
     void showsADefaultTitleWhenTheBoardHasNone() {
         viewModel.firePropertyChanged();
 
-        assertEquals("Board", screen.getTitleLabel().getText());
+        assertEquals("Board", boardView.getTitleLabel().getText());
     }
 
     @Test
     void refreshAsksBothPanelsForTheCurrentUser() {
-        screen.setCurrentUsername("mavi");
+        boardView.setCurrentUsername("mavi");
 
-        screen.refresh();
+        boardView.refresh();
 
         assertEquals("mavi", lastCount.getUsername());
         assertEquals("mavi", lastFilter.getUsername());
@@ -63,13 +64,27 @@ class BoardScreenTest {
 
     @Test
     void addTaskButtonRunsTheAddTaskAction() {
-        screen.getAddTaskButton().doClick();
+        boardView.getAddTaskButton().doClick();
 
         assertEquals(1, addTaskClicks);
     }
 
     @Test
     void worksWithoutTheStarsBarAndStickerLayer() {
-        assertTrue(screen.getComponentCount() > 0);
+        assertTrue(boardView.getComponentCount() > 0);
+    }
+
+    @Test
+    void showsTheErrorOnlyWhenThereIsOne() {
+        viewModel.setError("Board not found");
+        viewModel.firePropertyChanged();
+
+        assertTrue(boardView.getErrorLabel().isVisible());
+        assertEquals("Board not found", boardView.getErrorLabel().getText());
+
+        viewModel.setError("");
+        viewModel.firePropertyChanged();
+
+        assertFalse(boardView.getErrorLabel().isVisible());
     }
 }
