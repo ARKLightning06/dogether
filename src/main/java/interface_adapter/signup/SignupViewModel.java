@@ -2,9 +2,6 @@ package interface_adapter.signup;
 
 import interface_adapter.ViewModel;
 
-import java.util.ArrayList;
-import java.util.List;
-
 public class SignupViewModel extends ViewModel<SignupState> {
 
     public SignupViewModel() {
@@ -23,16 +20,6 @@ public class SignupViewModel extends ViewModel<SignupState> {
     public static final String LOGIN_BUTTON_LABEL = "Login";
 
     public static final String VIEW_NAME = "signup";
-
-    private SignupState state = new SignupState();
-
-    public SignupState getState() {
-        return this.state;
-    }
-
-    public void setState(SignupState state) {
-        this.state = state;
-    }
 
 }
 
