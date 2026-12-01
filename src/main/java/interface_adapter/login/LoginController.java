@@ -1,13 +1,15 @@
 package interface_adapter.login;
 
+import use_case.login.LoginInputBoundary;
 import use_case.login.LoginInputData;
 import use_case.login.LoginInteractor;
+import use_case.logout.LogoutInputBoundary;
 
 public class LoginController {
 
-    private final LoginInteractor interactor;
+    private final LoginInputBoundary interactor;
 
-    public LoginController (LoginInteractor interactor){
+    public LoginController (LoginInputBoundary interactor){
         this.interactor = interactor;
     }
 
