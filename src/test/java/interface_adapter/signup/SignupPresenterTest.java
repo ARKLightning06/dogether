@@ -38,7 +38,7 @@ public class SignupPresenterTest {
     }
 
     @Test
-    void switchToLoginView_setsViewManagerState() {
+    void switchToLoginView() {
         signupPresenter.switchToLoginView();
 
         assertEquals(LoginViewModel.VIEW_NAME, viewManagerModel.getActiveViewName());
