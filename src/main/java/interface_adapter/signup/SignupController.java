@@ -19,4 +19,8 @@ public class SignupController {
         SignupInputData signupInputData = new SignupInputData(username, password, repeatPassword);
         interactor.execute(signupInputData);
     }
+
+    public void switchToLoginView(){
+        interactor.switchToLoginView();
+    }
 }
