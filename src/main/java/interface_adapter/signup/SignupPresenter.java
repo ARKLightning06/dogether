@@ -22,7 +22,7 @@ public class SignupPresenter implements SignupOutputBoundary {
     public void prepareSuccessView(SignupOutputData signupOutputData) {
         final LoginState loginState = loginViewModel.getState();
         loginState.setUsername(signupOutputData.getUsername());
-        loginViewModel.notifyStateChanged();
+        loginViewModel.firePropertyChanged();
 
         viewManagerModel.setActiveViewName(LoginViewModel.VIEW_NAME);
         viewManagerModel.firePropertyChanged();
@@ -31,7 +31,7 @@ public class SignupPresenter implements SignupOutputBoundary {
     public void prepareFailView(String errorMessage) {
         final SignupState signupState = signupViewModel.getState();
         signupState.setError(errorMessage);
-        signupViewModel.notifyStateChanged();
+        signupViewModel.firePropertyChanged();
     }
 
     public void switchToLoginView() {
