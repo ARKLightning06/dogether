@@ -4,12 +4,12 @@ package interface_adapter.logout;
  * The Controller for logging out
  */
 
-import use_case.logout.LogoutInteractor;
+import use_case.logout.LogoutInputBoundary;
 
 public class LogoutController {
-    private final LogoutInteractor interactor;
+    private final LogoutInputBoundary interactor;
 
-    public LogoutController(LogoutInteractor interactor){
+    public LogoutController(LogoutInputBoundary interactor){
         this.interactor = interactor;
     }
 
