@@ -17,8 +17,10 @@ public class FilterTasksPresenter implements FilterTasksOutputBoundary {
 
     @Override
     public void prepareSuccessView(FilterTasksOutputData out) {
-        boardViewModel.setTaskIds(out.getTaskIds());
-        boardViewModel.setTaskNames(out.getTaskNames());
+        // Filter results go in their own fields, so the board's full task list
+        // (taskIds, taskNames and the lists parallel to them) stays untouched.
+        boardViewModel.setVisibleTaskIds(out.getTaskIds());
+        boardViewModel.setVisibleTaskNames(out.getTaskNames());
         boardViewModel.setError("");
         boardViewModel.firePropertyChanged();
     }

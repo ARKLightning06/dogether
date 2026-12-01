@@ -101,7 +101,7 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
         }
         errorLabel.setText(" ");
         results.clear();
-        for (String name : state.getTaskNames()) {
+        for (String name : state.getVisibleTaskNames()) {
             results.addElement(name);
         }
         final int count = results.size();
