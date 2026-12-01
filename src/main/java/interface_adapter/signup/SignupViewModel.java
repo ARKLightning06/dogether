@@ -2,6 +2,9 @@ package interface_adapter.signup;
 
 import interface_adapter.ViewModel;
 
+/**
+ * The View Model which contains information for the Signup View.
+ */
 public class SignupViewModel extends ViewModel<SignupState> {
 
     public SignupViewModel() {
