@@ -2,8 +2,9 @@ package interface_adapter.login;
 
 import interface_adapter.ViewModel;
 
-import java.util.ArrayList;
-import java.util.List;
+/**
+ * The View Model which holds the information for the Login View.
+ */
 
 public class LoginViewModel extends ViewModel<LoginState> {
 

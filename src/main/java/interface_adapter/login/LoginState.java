@@ -1,8 +1,12 @@
 package interface_adapter.login;
 
+/**
+ * This State for the Login View Model.
+ */
+
 public class LoginState {
     private String username = "";
-    private String error;
+    private String error = null;
     private String password = "";
 
     public String getUsername() {
