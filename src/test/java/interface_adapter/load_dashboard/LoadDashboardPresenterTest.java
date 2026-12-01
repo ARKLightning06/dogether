@@ -20,14 +20,13 @@ public class LoadDashboardPresenterTest {
     @Test
     void prepareSuccessView_showsBoardsAndSwitchesToDashboard() {
         DashboardViewModel dashboardViewModel = new DashboardViewModel();
-        ViewManagerModel viewManagerModel =  new ViewManagerModel();
-        LoadDashboardPresenter presenter = new LoadDashboardPresenter( dashboardViewModel , viewManagerModel );
+        ViewManagerModel viewManagerModel = new ViewManagerModel();
+        LoadDashboardPresenter presenter = new LoadDashboardPresenter(dashboardViewModel , viewManagerModel);
         LoadDashboardOutputData outputData = new LoadDashboardOutputData(
                 List.of("b1", "b2"), List.of( "Madoka vs Goku" , "Top 50 Manhwas" ));
 
         presenter.prepareSuccessView(outputData);
 
-        //Assert
         DashboardState state = dashboardViewModel.getState();
         assertEquals(List.of("b1", "b2"), state.getBoardIds());
         assertEquals( List.of( "Madoka vs Goku" , "Top 50 Manhwas" ), state.getBoardTitles());
@@ -37,7 +36,7 @@ public class LoadDashboardPresenterTest {
 
     /**
      * Checks that prepareFailView shows the error and clears old boards.
-     * */
+     */
     @Test
     void prepareFailView_showsErrorClearsOldBoardsAndSwitchesToDashboard() {
         DashboardViewModel dashboardViewModel = new DashboardViewModel();
