@@ -85,12 +85,10 @@ public class FirebaseUserDataAccessObject implements SignupDataAccessInterface,
         }
     }
 
-    @Override
     public void setCurrentUsername(String username) {
         this.currentUsername = username;
     }
 
-    @Override
     public String getCurrentUsername() {
         return currentUsername;
     }
