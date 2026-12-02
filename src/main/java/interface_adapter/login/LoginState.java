@@ -6,7 +6,7 @@ package interface_adapter.login;
 
 public class LoginState {
     private String username = "";
-    private String error = null;
+    private String error = "";
     private String password = "";
 
     public String getUsername() {
