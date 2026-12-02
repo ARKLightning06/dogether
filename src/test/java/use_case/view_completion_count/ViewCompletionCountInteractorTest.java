@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import entity.Board;
+import entity.Permission;
 import entity.Task;
+import use_case.DataAccessException;
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
@@ -59,6 +61,7 @@ class ViewCompletionCountInteractorTest {
         FakeBoard(List<Task> tasks) {
             super("board-1", "Test Board", "owner");
             this.tasks = tasks;
+            addMember(USER, Permission.EDIT);
         }
 
         @Override
@@ -68,7 +71,7 @@ class ViewCompletionCountInteractorTest {
     }
 
     private static Task makeTask(String id, String name, String... assignees) {
-        return new Task(id, name, "desc", LocalDate.of(2026, 12, 1), "#FFF",
+        return new Task(id, name, "desc", LocalDate.of(2026, 12, 1), "#FFFFFF",
                 Arrays.asList(assignees));
     }
 
@@ -181,5 +184,30 @@ class ViewCompletionCountInteractorTest {
         assertNotNull(presenter.successData);
         assertEquals(2, presenter.successData.getTotal());
         assertEquals(1, presenter.successData.getCompleted());
+    }
+
+    @Test
+    void execute_userNotMember_callsFailView() {
+        FakeBoard board = new FakeBoard(List.of(makeTask("t1", "Task 1", "bob")));
+        FakeDataAccess dao = new FakeDataAccess(BOARD_ID, board);
+        ViewCompletionCountInteractor interactor = new ViewCompletionCountInteractor(dao, presenter);
+
+        interactor.execute(new ViewCompletionCountInputData("stranger", BOARD_ID));
+
+        assertEquals("Access denied: you are not a member of this board.", presenter.failMessage);
+        assertNull(presenter.successData);
+    }
+
+    @Test
+    void execute_storageFails_callsFailView() {
+        ViewCompletionCountDataAccessInterface failingDao = id -> {
+            throw new DataAccessException("Firebase is down");
+        };
+        ViewCompletionCountInteractor interactor = new ViewCompletionCountInteractor(failingDao, presenter);
+
+        interactor.execute(new ViewCompletionCountInputData(USER, BOARD_ID));
+
+        assertEquals("Couldn't load the board. Try again.", presenter.failMessage);
+        assertNull(presenter.successData);
     }
 }

@@ -3,6 +3,9 @@ package use_case.load_dashboard;
 import java.util.List;
 import entity.Board;
 
+/**
+ * What the load dashboard use case needs from storage.
+ */
 public interface LoadDashboardDataAccessInterface {
     /**
      Returns every board the user owns or is a member of
