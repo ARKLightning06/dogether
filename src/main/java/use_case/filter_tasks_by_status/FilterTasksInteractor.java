@@ -4,6 +4,7 @@ import entity.Board;
 import entity.Task;
 import java.util.ArrayList;
 import java.util.List;
+import use_case.DataAccessException;
 
 /**
  * Interactor for the FilterTasks use case.
@@ -37,7 +38,13 @@ public class FilterTasksInteractor implements FilterTasksInputBoundary {
      */
     @Override
     public void execute(FilterTasksInputData in) {
-        final Board board = dataAccess.getBoard(in.getBoardId());
+        final Board board;
+        try {
+            board = dataAccess.getBoard(in.getBoardId());
+        } catch (DataAccessException ex) {
+            presenter.prepareFailView("Couldn't load the board. Try again.");
+            return;
+        }
 
         if (board == null) {
             presenter.prepareFailView("Board not found.");

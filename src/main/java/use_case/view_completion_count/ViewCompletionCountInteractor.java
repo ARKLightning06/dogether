@@ -2,6 +2,7 @@ package use_case.view_completion_count;
 
 import entity.Board;
 import entity.Task;
+import use_case.DataAccessException;
 
 /**
  * Interactor for the ViewCompletionCount use case.
@@ -19,9 +20,19 @@ public class ViewCompletionCountInteractor implements ViewCompletionCountInputBo
 
     @Override
     public void execute(ViewCompletionCountInputData in) {
-        Board board = dataAccess.getBoard(in.getBoardId());
+        final Board board;
+        try {
+            board = dataAccess.getBoard(in.getBoardId());
+        } catch (DataAccessException ex) {
+            presenter.prepareFailView("Couldn't load the board. Try again.");
+            return;
+        }
         if (board == null) {
             presenter.prepareFailView("Board not found");
+            return;
+        }
+        if (!board.hasMember(in.getUsername())) {
+            presenter.prepareFailView("Access denied: you are not a member of this board.");
             return;
         }
         int total = 0;
