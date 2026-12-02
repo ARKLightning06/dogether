@@ -9,7 +9,7 @@ public class SignupState {
     private String username = "";
     private String password = "";
     private String repeatPassword = "";
-    private String error;
+    private String error = "";
 
     public String getUsername() {
         return username;
