@@ -6,12 +6,16 @@ import interface_adapter.dashboard.DashboardViewModel;
 import use_case.login.LoginOutputBoundary;
 import use_case.login.LoginOutputData;
 
+/**
+ * The Presenter for logging in.
+ */
+
 public class LoginPresenter implements LoginOutputBoundary {
     private final LoginViewModel loginViewModel;
     private final DashboardViewModel dashboardViewModel;
     private final ViewManagerModel viewManagerModel;
 
-    public LoginPresenter (LoginViewModel loginViewModel, DashboardViewModel dashboardViewModel,
+    public LoginPresenter(LoginViewModel loginViewModel, DashboardViewModel dashboardViewModel,
                            ViewManagerModel viewManagerModel){
         this.loginViewModel = loginViewModel;
         this.dashboardViewModel = dashboardViewModel;
