@@ -31,6 +31,11 @@ public class LoginView extends JPanel implements PropertyChangeListener {
     private final JPasswordField passwordField = new JPasswordField(20);
     private final JLabel errorLabel = new JLabel(" ");
 
+    /**
+     * The Login View constructor
+     * @param loginViewModel the Login View Model for the Login View
+     */
+
     public LoginView(LoginViewModel loginViewModel) {
         this.loginViewModel = loginViewModel;
         loginViewModel.addPropertyChangeListener(this);
@@ -101,7 +106,13 @@ public class LoginView extends JPanel implements PropertyChangeListener {
         if (!usernameField.getText().equals(state.getUsername())) {
             usernameField.setText(state.getUsername());
         }
-        errorLabel.setText(state.getError() == null ? " " : state.getError());
+
+        final String error = state.getError();
+        final boolean hasError = error != null && !error.isEmpty();
+        errorLabel.setText(error == null ? " " : error);
+        if (hasError) {
+            passwordField.setText("");
+        }
     }
 
     public String getViewName() {
