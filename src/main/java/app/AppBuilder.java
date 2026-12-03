@@ -140,9 +140,10 @@ public class AppBuilder {
         boardView.setTaskClickListener(this::openTaskEditor);
 
         // When the task editor saves, its presenter switches back to the board:
-        // close the editor and reload the board so the change shows.
+        // close the editor and reload the board so the change shows. Only while the
+        // editor is open, so opening the board itself doesn't load it twice.
         viewManagerModel.addPropertyChangeListener(event -> {
-            if (BoardView.VIEW_NAME.equals(viewManagerModel.getActiveViewName())) {
+            if (BoardView.VIEW_NAME.equals(viewManagerModel.getActiveViewName()) && editorDialog.isVisible()) {
                 editorDialog.setVisible(false);
                 reloadBoard();
             }
@@ -202,7 +203,12 @@ public class AppBuilder {
         final EditTaskState state = new EditTaskState();
         Task task = null;
         if (taskId != null && currentBoardId != null) {
-            task = filterData.getBoard(currentBoardId).getTask(taskId);
+            try {
+                task = filterData.getBoard(currentBoardId).getTask(taskId);
+            } catch (DataAccessException ex) {
+                showError("Couldn't load the task. Try again.");
+                return;
+            }
         }
         if (task == null) {
             editorDialog.setTitle("Add a task");

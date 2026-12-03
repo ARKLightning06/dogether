@@ -93,4 +93,48 @@ class AppBuilderTest {
         app.getEditorDialog().dispose();
         frame.dispose();
     }
+
+    @Test
+    void openingTheAppLoadsTheBoardOnlyOnce() {
+        final int[] loads = {0};
+        final InMemoryBoardDataAccessObject counting = new InMemoryBoardDataAccessObject() {
+            @Override
+            public Board getBoard(String boardId) {
+                loads[0]++;
+                return super.getBoard(boardId);
+            }
+        };
+        counting.saveBoard(SampleBoard.create(USER));
+        final AppBuilder app = builder(counting).addBoardView();
+        final int beforeBuild = loads[0];
+
+        app.build().dispose();
+
+        // one load to open the board, plus one each for the progress bar and the filter
+        assertEquals(beforeBuild + 3, loads[0]);
+    }
+
+    @Test
+    void storageFailureWhenClickingATaskShowsAMessage() {
+        final boolean[] broken = {false};
+        final InMemoryBoardDataAccessObject flaky = new InMemoryBoardDataAccessObject() {
+            @Override
+            public Board getBoard(String boardId) {
+                if (broken[0]) {
+                    throw new DataAccessException("offline");
+                }
+                return super.getBoard(boardId);
+            }
+        };
+        flaky.saveBoard(SampleBoard.create(USER));
+        final AppBuilder app = builder(flaky).addBoardView();
+        final JFrame frame = app.build();
+        final String taskId = app.getBoardViewModel().getState().getTaskIds().get(0);
+        broken[0] = true;
+
+        app.openTaskEditor(taskId);
+
+        assertEquals("Couldn't load the task. Try again.", app.getBoardViewModel().getState().getError());
+        frame.dispose();
+    }
 }
