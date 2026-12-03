@@ -95,13 +95,14 @@ public class BoardView extends JPanel implements PropertyChangeListener {
     }
 
     /**
-     * Sets what happens when a task on the whiteboard is clicked, for example
-     * completing it once Complete Task (#65) exists.
+     * Sets what happens when a task is clicked, either on the whiteboard or in the
+     * filter results, like opening it in the task editor.
      *
      * @param listener told the id of the clicked task
      */
     public void setTaskClickListener(Consumer<String> listener) {
         taskLists.setTaskClickListener(listener);
+        filterPanel.setTaskClickListener(listener);
     }
 
     @Override

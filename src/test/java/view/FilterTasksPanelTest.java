@@ -8,6 +8,7 @@ import entity.TaskStatus;
 import interface_adapter.board.BoardViewModel;
 import interface_adapter.filter_tasks_by_status.FilterTasksController;
 import interface_adapter.filter_tasks_by_status.FilterTasksPresenter;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -58,6 +59,31 @@ class FilterTasksPanelTest {
         assertEquals(2, panel.getResults().size());
         assertEquals("Clean fridge", panel.getResults().get(0));
         assertEquals("Buy milk", panel.getResults().get(1));
+    }
+
+    @Test
+    void clickingAResultPassesThatTasksId() {
+        final List<String> clicked = new ArrayList<>();
+        panel.setTaskClickListener(clicked::add);
+        new FilterTasksPresenter(viewModel).prepareSuccessView(new FilterTasksOutputData(
+                List.of("t1", "t2"), List.of("Clean fridge", "Buy milk")));
+
+        panel.clickRow(1);
+
+        assertEquals(List.of("t2"), clicked);
+    }
+
+    @Test
+    void clickingOutsideTheResultsDoesNothing() {
+        final List<String> clicked = new ArrayList<>();
+        panel.setTaskClickListener(clicked::add);
+        new FilterTasksPresenter(viewModel).prepareSuccessView(new FilterTasksOutputData(
+                List.of("t1"), List.of("Clean fridge")));
+
+        panel.clickRow(-1);
+        panel.clickRow(5);
+
+        assertTrue(clicked.isEmpty());
     }
 
     @Test
