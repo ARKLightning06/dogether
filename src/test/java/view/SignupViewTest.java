@@ -25,6 +25,7 @@ class SignupViewTest {
 
     private SignupView buildView(SignupViewModel viewModel) {
         final SignupInputBoundary fakeInteractor = new SignupInputBoundary() {
+            @Override
             public void execute(SignupInputData signupInputData) {
                 executedUsername = signupInputData.getUsername();
             }
