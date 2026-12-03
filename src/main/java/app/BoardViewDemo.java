@@ -69,7 +69,7 @@ public final class BoardViewDemo {
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
     private final SearchStickerViewModel searchViewModel = new SearchStickerViewModel();
 
-    // Use cases, each one: controller -> interactor -> presenter -> view model.
+    // Use cases:
     private final FilterTasksController filterController = new FilterTasksController(
             new FilterTasksInteractor(new FilterTasksPresenter(boardViewModel), boards));
     private final ViewCompletionCountController countController = new ViewCompletionCountController(
