@@ -36,6 +36,8 @@ public class BoardState {
     private Map<String, Permission> members = Collections.emptyMap();
     /** The tasks the current filter shows. The rest are hidden, not removed. */
     private List<String> visibleTaskIds = Collections.emptyList();
+    /** The names of the tasks the current filter shows (parallel to visibleTaskIds). */
+    private List<String> visibleTaskNames = Collections.emptyList();
     /** How many tasks on the whole board are done. */
     private int boardCompletedCount;
     /** How many tasks are on the whole board. */
@@ -185,6 +187,14 @@ public class BoardState {
 
     public void setVisibleTaskIds(List<String> visibleTaskIds) {
         this.visibleTaskIds = visibleTaskIds;
+    }
+
+    public List<String> getVisibleTaskNames() {
+        return visibleTaskNames;
+    }
+
+    public void setVisibleTaskNames(List<String> visibleTaskNames) {
+        this.visibleTaskNames = visibleTaskNames;
     }
 
     public int getBoardCompletedCount() {
