@@ -1,5 +1,8 @@
 package use_case.load_dashboard;
 
+/**
+ * Output boundary for the load dashboard use case. The presenter implements this.
+ */
 public interface LoadDashboardOutputBoundary {
     /**
      Shows the user's boards. An empty list means the user has no boards yet.
