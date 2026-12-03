@@ -2,7 +2,6 @@ package interface_adapter.login;
 
 import interface_adapter.ViewManagerModel;
 import interface_adapter.dashboard.DashboardViewModel;
-import interface_adapter.load_dashboard.LoadDashboardController;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.login.LoginOutputData;
@@ -24,11 +23,7 @@ public class LoginPresenterTest {
         loginViewModel = new LoginViewModel();
         viewManagerModel = new ViewManagerModel();
 
-        LoadDashboardController fakeLoadDashboard =
-                new LoadDashboardController(inputData -> loadedUsername = inputData.getUsername());
-
-        loginPresenter = new LoginPresenter(loginViewModel, dashboardViewModel, viewManagerModel,
-                fakeLoadDashboard);
+        loginPresenter = new LoginPresenter(loginViewModel, dashboardViewModel, viewManagerModel);
     }
 
     @Test
@@ -45,6 +40,5 @@ public class LoginPresenterTest {
 
         assertEquals("ehinomen", dashboardViewModel.getState().getUsername());
         assertEquals(DashboardViewModel.VIEW_NAME, viewManagerModel.getActiveViewName());
-        assertEquals("ehinomen", loadedUsername);
     }
 }
