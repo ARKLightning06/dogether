@@ -7,7 +7,6 @@ import java.util.Arrays;
 import java.util.List;
 
 import java.awt.Component;
-import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
