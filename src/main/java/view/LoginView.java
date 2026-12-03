@@ -1,14 +1,22 @@
 package view;
 
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Font;
+import java.awt.GridBagLayout;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
+
+import javax.swing.Box;
+import javax.swing.JButton;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+
 import interface_adapter.login.LoginController;
 import interface_adapter.login.LoginState;
 import interface_adapter.login.LoginViewModel;
-import org.jetbrains.annotations.NotNull;
-
-import javax.swing.*;
-import java.awt.*;
-import java.beans.PropertyChangeEvent;
-import java.beans.PropertyChangeListener;
 
 /**
  * The Login View.
@@ -33,7 +41,7 @@ public class LoginView extends JPanel implements PropertyChangeListener {
     }
 
     private JPanel buildCard() {
-        final JPanel card = createCard();
+        final JPanel card = Theme.createCard();
 
         final JLabel title = new JLabel("DoGether");
         title.setFont(Theme.getTitleFont(40f));
@@ -49,7 +57,7 @@ public class LoginView extends JPanel implements PropertyChangeListener {
         errorLabel.setForeground(Theme.ERROR);
         errorLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        final JButton loginButton = new JButton("Log in");
+        final JButton loginButton = new JButton(LoginViewModel.LOGIN_BUTTON_LABEL);
         loginButton.setFont(Theme.getBodyFont(Font.BOLD, 14f));
         loginButton.setBackground(Theme.TEXT);
         loginButton.setForeground(Color.WHITE);
@@ -75,9 +83,9 @@ public class LoginView extends JPanel implements PropertyChangeListener {
         card.add(title);
         card.add(subtitle);
         card.add(Box.createVerticalStrut(24));
-        card.add(labeled("Username", usernameField));
+        card.add(Theme.labeled(LoginViewModel.USERNAME_LABEL, usernameField));
         card.add(Box.createVerticalStrut(12));
-        card.add(labeled("Password", passwordField));
+        card.add(Theme.labeled(LoginViewModel.PASSWORD_LABEL, passwordField));
         card.add(Box.createVerticalStrut(8));
         card.add(errorLabel);
         card.add(Box.createVerticalStrut(12));
@@ -87,50 +95,7 @@ public class LoginView extends JPanel implements PropertyChangeListener {
         return card;
     }
 
-    @NotNull
-    private JPanel createCard() {
-        final JPanel card = new JPanel() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                final Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(Theme.WHITEBOARD);
-                g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 28, 28);
-                g2.setColor(Theme.FRAME);
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 28, 28);
-                g2.dispose();
-            }
-        };
-        card.setOpaque(false);
-        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setBorder(BorderFactory.createEmptyBorder(36, 44, 36, 44));
-        return card;
-    }
-
-    private JPanel labeled(String text, JComponent field) {
-        final JPanel row = new JPanel();
-        row.setOpaque(false);
-        row.setLayout(new BoxLayout(row, BoxLayout.Y_AXIS));
-        row.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        final JLabel label = new JLabel(text);
-        label.setFont(Theme.getBodyFont(Font.PLAIN, 12f));
-        label.setForeground(Theme.MUTED);
-        label.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        field.setFont(Theme.getBodyFont(Font.PLAIN, 14f));
-        field.setForeground(Theme.TEXT);
-        field.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Theme.FRAME),
-                BorderFactory.createEmptyBorder(6, 8, 6, 8)));
-        field.setAlignmentX(Component.LEFT_ALIGNMENT);
-
-        row.add(label);
-        row.add(Box.createVerticalStrut(4));
-        row.add(field);
-        return row;
-    }
-
+    @Override
     public void propertyChange(PropertyChangeEvent evt) {
         final LoginState state = loginViewModel.getState();
         if (!usernameField.getText().equals(state.getUsername())) {
