@@ -87,6 +87,10 @@ public class BoardViewModel extends ViewModel<BoardState> {
         getState().setVisibleTaskIds(visibleTaskIds);
     }
 
+    public void setVisibleTaskNames(List<String> visibleTaskNames) {
+        getState().setVisibleTaskNames(visibleTaskNames);
+    }
+
     public void setBoardCompletedCount(int boardCompletedCount) {
         getState().setBoardCompletedCount(boardCompletedCount);
     }

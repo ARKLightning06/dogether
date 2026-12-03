@@ -382,6 +382,11 @@ src/main/java/
 
 > The app is still being put together. `Main` currently opens the sticker search panel, and the other screens are being connected as their pull requests are merged.
 
+**Try the board view (user story 5):** run `app.BoardViewDemo`. It opens a sample board stored in memory (no Firebase or log in needed) so you can try:
+- the **progress bar** at the top, which shows how many of your assigned tasks you've completed
+- the **filter panel** on the right, which narrows the task lists by status and/or member
+- **+ Add task**, which opens the task editor
+
 **Run the tests:**
 
 ```bash

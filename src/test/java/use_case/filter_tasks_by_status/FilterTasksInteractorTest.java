@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import entity.Board;
 import entity.Task;
+import use_case.DataAccessException;
 import entity.TaskStatus;
 import java.time.LocalDate;
 import java.util.Arrays;
@@ -182,7 +183,7 @@ class FilterTasksInteractorTest {
         FakeDataAccess dao = new FakeDataAccess(BOARD_ID, board);
         FilterTasksInteractor interactor = new FilterTasksInteractor(presenter, dao);
 
-        interactor.execute(new FilterTasksInputData("alice", BOARD_ID, TaskStatus.TO_DO, null));
+        interactor.execute(new FilterTasksInputData(MEMBER, BOARD_ID, TaskStatus.TO_DO, null));
 
         assertNotNull(presenter.successData);
         assertEquals(2, presenter.successData.getTaskIds().size());
@@ -198,5 +199,17 @@ class FilterTasksInteractorTest {
 
         assertNotNull(presenter.successData);
         assertTrue(presenter.successData.getTaskIds().isEmpty());
+    }
+
+    @Test
+    void execute_storageFails_callsFailView() {
+        FilterTasksDataAccessInterface failingDao = id -> {
+            throw new DataAccessException("Firebase is down");
+        };
+        FilterTasksInteractor interactor = new FilterTasksInteractor(presenter, failingDao);
+
+        interactor.execute(new FilterTasksInputData(MEMBER, BOARD_ID, TaskStatus.TO_DO, null));
+
+        assertEquals("Couldn't load the board. Try again.", presenter.failMessage);
     }
 }

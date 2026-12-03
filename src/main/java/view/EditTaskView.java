@@ -22,9 +22,6 @@ import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.JColorChooser;
-import javax.swing.DefaultListCellRenderer;
-import javax.swing.JList;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.time.LocalDate;
@@ -68,6 +65,7 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
     private static final Color TEXT = new Color(0x3D3A36);
     private static final Color MUTED = new Color(0x8A847C);
     private static final Color ERROR = new Color(0xA32D2D);
+    private static final String DEFAULT_TASK_COLOUR = "#D4537E";
 
     private final EditTaskViewModel EditTaskViewModel;
     private final AddTaskController addTaskController;
@@ -83,9 +81,6 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
     private YearMonth calendarMonth;
     private static final DateTimeFormatter DEADLINE_FORMAT =
             DateTimeFormatter.ofPattern("MMM d, uuuu", Locale.ENGLISH);
-    private final JTextField colourField = new JTextField();
-    private final JPanel colourPreview = new JPanel();
-    private final JLabel colourPreviewLabel = new JLabel();
     private final JPanel assigneeList = new JPanel();
     private final JLabel assigneeSummary = new JLabel();
     private final Map<String, JCheckBox> assigneeOptions = new LinkedHashMap<>();
@@ -105,16 +100,7 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
     private final JLabel changesLabel = new JLabel();
     private final JLabel nameError = new JLabel();
     private final JLabel descriptionCount = new JLabel();
-    private final JLabel previewTitle = new JLabel();
-    private final JTextArea previewDescription = new JTextArea(2, 20) {
-        @Override
-        public void scrollRectToVisible(java.awt.Rectangle rectangle) {
-            // A passive preview must never scroll the editor.
-        }
-    };
     private final JScrollPane formScroll = new JScrollPane();
-    private final JLabel previewMeta = new JLabel();
-    private final JPanel previewStripe = new JPanel();
     private final JButton discardButton = new JButton("Discard");
     private EditTaskState original;
     private boolean loadingFields;
@@ -131,8 +117,8 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
      * @param editTaskController the controller for editing tasks
      */
     public EditTaskView(EditTaskViewModel EditTaskViewModel,
-                          AddTaskController addTaskController,
-                          EditTaskController editTaskController) {
+                        AddTaskController addTaskController,
+                        EditTaskController editTaskController) {
         this.EditTaskViewModel = EditTaskViewModel;
         this.addTaskController = addTaskController;
         this.editTaskController = editTaskController;
@@ -181,7 +167,6 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
         header.add(subtitleLabel);
 
         styleInput(nameField);
-        styleInput(colourField);
         styleInput(descriptionArea);
         descriptionArea.setLineWrap(true);
         descriptionArea.setWrapStyleWord(true);
@@ -216,15 +201,12 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
         addFormRow(planning, 1, new JLabel("Deadline (optional)"), createDeadlinePicker());
         addFormRow(planning, 2, new JLabel("Assignees"), createAssigneePicker());
         addFormRow(planning, 3, statusLabel, statusSelector);
-        JPanel appearance = createSection("Appearance", "Choose a colour to identify this task on the board.");
-        addFormRow(appearance, 1, new JLabel("Task colour"), createColourInput());
-        addFormRow(appearance, 2, new JLabel("Live task preview"), createTaskPreview());
         GridBagConstraints section = new GridBagConstraints();
         section.gridx = 0;
         section.weightx = 1;
         section.fill = GridBagConstraints.HORIZONTAL;
         section.insets = new Insets(0, 0, 12, 0);
-        for (JPanel card : new JPanel[]{details, planning, appearance}) {
+        for (JPanel card : new JPanel[]{details, planning}) {
             section.gridy = GridBagConstraints.RELATIVE;
             formPanel.add(card, section);
         }
@@ -269,8 +251,7 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
         saveButton.addActionListener(event -> saveTask());
         watch(nameField, this::refreshEditor);
         watch(descriptionArea, this::refreshEditor);
-        watch(colourField, this::refreshEditor);
-        
+
         int shortcut = java.awt.GraphicsEnvironment.isHeadless() ? java.awt.event.InputEvent.CTRL_DOWN_MASK
                 : java.awt.Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
         getInputMap(WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(
@@ -357,31 +338,6 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
         assigneeList.repaint();
     }
 
-    private JPanel createTaskPreview() {
-        JPanel card = new JPanel(new BorderLayout(0, 8));
-        card.setBackground(new Color(0xFAFAFA));
-        card.setBorder(BorderFactory.createLineBorder(TILE_BORDER, 1, true));
-        previewStripe.setPreferredSize(new Dimension(1, 5));
-        card.add(previewStripe, BorderLayout.NORTH);
-        JPanel body = new JPanel(new BorderLayout(0, 6));
-        body.setOpaque(false);
-        body.setBorder(BorderFactory.createEmptyBorder(6, 12, 12, 12));
-        previewTitle.setFont(previewTitle.getFont().deriveFont(Font.BOLD, 15f));
-        previewDescription.setLineWrap(true);
-        previewDescription.setWrapStyleWord(true);
-        previewDescription.setEditable(false);
-        previewDescription.setFocusable(false);
-        ((javax.swing.text.DefaultCaret) previewDescription.getCaret())
-                .setUpdatePolicy(javax.swing.text.DefaultCaret.NEVER_UPDATE);
-        previewDescription.setOpaque(false);
-        previewDescription.setForeground(MUTED);
-        previewMeta.setForeground(MUTED);
-        body.add(previewTitle, BorderLayout.NORTH);
-        body.add(previewDescription, BorderLayout.CENTER);
-        body.add(previewMeta, BorderLayout.SOUTH);
-        card.add(body, BorderLayout.CENTER);
-        return card;
-    }
 
     private EditTaskState copyState(EditTaskState source) {
         EditTaskState copy = new EditTaskState();
@@ -400,7 +356,6 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
         return !java.util.Objects.equals(nameField.getText(), original.getName())
                 || !java.util.Objects.equals(descriptionArea.getText(), original.getDescription())
                 || !java.util.Objects.equals(selectedDeadline, original.getDeadline())
-                || !java.util.Objects.equals(colourField.getText(), original.getColour())
                 || (boardMembersLoaded && !new TreeSet<>(parseAssignees()).equals(new TreeSet<>(original.getAssignees())))
                 || (isEditMode() && selectedStatus != original.getStatus());
     }
@@ -419,25 +374,16 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
     private void refreshEditor() {
         if (loadingFields || original == null) return;
         boolean validName = !nameField.getText().isBlank();
-        boolean validColour = colourField.getText().matches("#[0-9a-fA-F]{6}");
         boolean dirty = hasChanges();
         nameError.setText(!validName && dirty ? "Enter a task name." : " ");
         descriptionCount.setForeground(MUTED);
         descriptionCount.setText(descriptionArea.getText().length() + " characters");
         changesLabel.setForeground(dirty ? new Color(0x92651F) : MUTED);
         changesLabel.setText(saving ? "Saving..." : dirty ? "Unsaved changes" : "No unsaved changes");
-        saveButton.setEnabled(!saving && validName && validColour && boardMembersLoaded
+        saveButton.setEnabled(!saving && validName && boardMembersLoaded
                 && username != null && !username.isBlank() && boardId != null && !boardId.isBlank()
                 && (!isEditMode() || dirty));
         discardButton.setEnabled(!saving && dirty);
-        previewTitle.setText(" " + (validName ? nameField.getText() : "Untitled task"));
-        if (!previewDescription.getText().equals(descriptionArea.getText())) {
-            previewDescription.setText(descriptionArea.getText());
-        }
-        previewStripe.setBackground(validColour ? Color.decode(colourField.getText()) : TILE_BORDER);
-        previewMeta.setText((selectedDeadline == null ? "No deadline" : selectedDeadline.format(DEADLINE_FORMAT))
-                + "  ·  " + parseAssignees().size() + " assigned  ·  "
-                + (!isEditMode() ? "To do" : statusText(selectedStatus)));
     }
 
     private JPanel createSection(String heading, String description) {
@@ -715,93 +661,6 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
         calendarPopup.repaint();
     }
 
-    private JPanel createColourInput() {
-        colourPreview.setPreferredSize(new Dimension(44, 40));
-        JButton chooseColour = new JButton("Choose colour");
-        chooseColour.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        chooseColour.addActionListener(event -> {
-            Color initial = colourField.getText().matches("#[0-9a-fA-F]{6}")
-                    ? Color.decode(colourField.getText()) : Color.WHITE;
-            Color selected = JColorChooser.showDialog(this, "Choose task colour", initial);
-            if (selected != null) {
-                colourField.setText(String.format("#%06X", selected.getRGB() & 0xFFFFFF));
-            }
-        });
-        colourPreview.setBorder(BorderFactory.createLineBorder(TILE_BORDER));
-
-        JPanel colourRow = new JPanel(new BorderLayout(10, 0));
-        colourRow.setOpaque(false);
-        colourRow.add(colourField, BorderLayout.CENTER);
-        JPanel colourActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        colourActions.setOpaque(false);
-        colourActions.add(colourPreview);
-        colourActions.add(chooseColour);
-        colourRow.add(colourActions, BorderLayout.EAST);
-
-        colourPreviewLabel.setFont(colourPreviewLabel.getFont().deriveFont(12f));
-        JPanel colourInput = new JPanel(new BorderLayout(0, 5));
-        colourInput.setOpaque(false);
-        colourInput.add(colourRow, BorderLayout.NORTH);
-        JPanel presets = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 3));
-        presets.setOpaque(false);
-        for (String hex : new String[]{"#D4537E", "#E9A363", "#E5CB69", "#79AF91",
-                "#739BD0", "#A18ACC", "#9DA3AE", "#FFFFFF"}) {
-            JButton swatch = new JButton();
-            swatch.setPreferredSize(new Dimension(28, 28));
-            swatch.setIcon(new javax.swing.Icon() {
-                public int getIconWidth() { return 20; }
-                public int getIconHeight() { return 20; }
-                public void paintIcon(java.awt.Component c, Graphics g, int x, int y) {
-                    g.setColor(Color.decode(hex));
-                    g.fillOval(x, y, 20, 20);
-                    g.setColor(TILE_BORDER);
-                    g.drawOval(x, y, 19, 19);
-                }
-            });
-            swatch.setOpaque(true);
-            swatch.setContentAreaFilled(false);
-            swatch.setBorder(BorderFactory.createLineBorder(TILE_BORDER, 1, true));
-            swatch.setToolTipText(hex);
-            swatch.getAccessibleContext().setAccessibleName("Colour " + hex);
-            swatch.addActionListener(event -> colourField.setText(hex));
-            presets.add(swatch);
-        }
-        colourInput.add(presets, BorderLayout.CENTER);
-        colourInput.add(colourPreviewLabel, BorderLayout.SOUTH);
-
-        colourField.getDocument().addDocumentListener(new DocumentListener() {
-            @Override
-            public void insertUpdate(DocumentEvent event) {
-                updateColourPreview();
-            }
-
-            @Override
-            public void removeUpdate(DocumentEvent event) {
-                updateColourPreview();
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent event) {
-                updateColourPreview();
-            }
-        });
-        updateColourPreview();
-        return colourInput;
-    }
-
-    private void updateColourPreview() {
-        String hex = colourField.getText();
-        if (hex.matches("#[0-9a-fA-F]{6}")) {
-            colourPreview.setBackground(Color.decode(hex));
-            colourPreviewLabel.setForeground(MUTED);
-            colourPreviewLabel.setText("Colour preview  ·  " + hex.toUpperCase(java.util.Locale.ROOT));
-        } else {
-            colourPreview.setBackground(Color.WHITE);
-            colourPreviewLabel.setForeground(hex.isEmpty() ? MUTED : ERROR);
-            colourPreviewLabel.setText(hex.isEmpty()
-                    ? "Use #RRGGBB format." : "Enter a valid colour.");
-        }
-    }
 
     private void styleInput(JTextComponent input) {
         input.setFont(input.getFont().deriveFont(14f));
@@ -898,11 +757,6 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
             return;
         }
 
-        if (!colourField.getText().matches("#[0-9a-fA-F]{6}")) {
-            errorLabel.setText("Enter a valid colour.");
-            return;
-        }
-
         if (nameField.getText().isBlank()) {
             errorLabel.setText("Enter a task name.");
             nameField.requestFocusInWindow();
@@ -922,7 +776,9 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
         state.setName(nameField.getText());
         state.setDescription(descriptionArea.getText());
         state.setDeadline(deadline);
-        state.setColour(colourField.getText());
+        if (!isEditMode()) {
+            state.setColour(DEFAULT_TASK_COLOUR);
+        }
         state.setAssignees(assignees);
         state.setStatus(selectedStatus);
         state.setError("");
@@ -1009,7 +865,6 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
 
         setSelectedDeadline(state.getDeadline());
 
-        colourField.setText(state.getColour());
         selectAssignees(state.getAssignees());
         setSelectedStatus(state.getStatus());
 

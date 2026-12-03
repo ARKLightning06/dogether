@@ -34,9 +34,20 @@ class FilterTasksPresenterTest {
                 List.of("t1", "t2"), List.of("Clean fridge", "Buy milk")));
 
         BoardState state = viewModel.getState();
-        assertEquals(List.of("t1", "t2"), state.getTaskIds());
-        assertEquals(List.of("Clean fridge", "Buy milk"), state.getTaskNames());
+        assertEquals(List.of("t1", "t2"), state.getVisibleTaskIds());
+        assertEquals(List.of("Clean fridge", "Buy milk"), state.getVisibleTaskNames());
         assertEquals("", state.getError());
+    }
+
+    @Test
+    void successKeepsTheBoardsFullTaskList() {
+        viewModel.setTaskIds(List.of("t1", "t2", "t3"));
+        viewModel.setTaskNames(List.of("Clean fridge", "Buy milk", "Walk dog"));
+
+        presenter.prepareSuccessView(new FilterTasksOutputData(List.of("t2"), List.of("Buy milk")));
+
+        assertEquals(List.of("t1", "t2", "t3"), viewModel.getState().getTaskIds());
+        assertEquals(List.of("t2"), viewModel.getState().getVisibleTaskIds());
     }
 
     @Test
@@ -51,8 +62,8 @@ class FilterTasksPresenterTest {
         presenter.prepareSuccessView(new FilterTasksOutputData(
                 Collections.emptyList(), Collections.emptyList()));
 
-        assertEquals(Collections.emptyList(), viewModel.getState().getTaskIds());
-        assertEquals(Collections.emptyList(), viewModel.getState().getTaskNames());
+        assertEquals(Collections.emptyList(), viewModel.getState().getVisibleTaskIds());
+        assertEquals(Collections.emptyList(), viewModel.getState().getVisibleTaskNames());
         assertEquals(1, fireCount);
     }
 
@@ -69,7 +80,7 @@ class FilterTasksPresenterTest {
         presenter.prepareSuccessView(new FilterTasksOutputData(List.of("t1"), List.of("Clean fridge")));
         presenter.prepareFailView("You are not a member of this board");
 
-        assertEquals(List.of("t1"), viewModel.getState().getTaskIds());
+        assertEquals(List.of("t1"), viewModel.getState().getVisibleTaskIds());
         assertEquals("You are not a member of this board", viewModel.getState().getError());
     }
 
