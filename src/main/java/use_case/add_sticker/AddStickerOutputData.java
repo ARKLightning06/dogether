@@ -9,13 +9,16 @@ public class AddStickerOutputData {
     private final String imageUrl;
     private final int x;
     private final int y;
+    private final int remainingStars;
 
-    public AddStickerOutputData(String boardId, String placementId, String imageUrl, int x, int y) {
+    public AddStickerOutputData(String boardId, String placementId, String imageUrl, int x, int y,
+                                int remainingStars) {
         this.boardId = boardId;
         this.placementId = placementId;
         this.imageUrl = imageUrl;
         this.x = x;
         this.y = y;
+        this.remainingStars = remainingStars;
     }
 
     public String getBoardId() {
@@ -36,5 +39,14 @@ public class AddStickerOutputData {
 
     public int getY() {
         return y;
+    }
+
+    /**
+     * Returns how many stars the board has left to spend after this sticker.
+     *
+     * @return the remaining stars
+     */
+    public int getRemainingStars() {
+        return remainingStars;
     }
 }

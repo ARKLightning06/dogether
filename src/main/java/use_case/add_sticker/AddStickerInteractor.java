@@ -65,7 +65,8 @@ public class AddStickerInteractor implements AddStickerInputBoundary {
 
             presenter.prepareSuccessView(new AddStickerOutputData(
                     board.getId(), placedSticker.getPlacementId(),
-                    sticker.getImageUrl(), placedSticker.getX(), placedSticker.getY()));
+                    sticker.getImageUrl(), placedSticker.getX(), placedSticker.getY(),
+                    completed - board.getStickers().size()));
         } catch (DataAccessException ex) {
             // Extension 5a
             presenter.prepareFailView("Couldn't save the sticker. Try again.");

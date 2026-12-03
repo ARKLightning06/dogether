@@ -14,6 +14,7 @@ import use_case.complete_task.CompleteTaskDataAccessInterface;
 import use_case.edit_task.EditTaskDataAccessInterface;
 import use_case.create_board.CreateBoardDataAccessInterface;
 import use_case.filter_tasks_by_status.FilterTasksDataAccessInterface;
+import use_case.remove_sticker.RemoveStickerDataAccessInterface;
 import use_case.view_completion_count.ViewCompletionCountDataAccessInterface;
 import use_case.load_dashboard.LoadDashboardDataAccessInterface;
 
@@ -28,6 +29,7 @@ import java.util.List;
 public class InMemoryBoardDataAccessObject implements AddStickerDataAccessInterface,
         FilterTasksDataAccessInterface, ViewCompletionCountDataAccessInterface,
         EditTaskDataAccessInterface, AddTaskDataAccessInterface,
+        RemoveStickerDataAccessInterface {
         CreateBoardDataAccessInterface, LoadDashboardDataAccessInterface,
         CompleteTaskDataAccessInterface {
     private final Map<String, Board> boards = new HashMap<>();

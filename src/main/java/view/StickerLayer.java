@@ -3,11 +3,15 @@ package view;
 import interface_adapter.add_sticker.AddStickerController;
 import interface_adapter.board.BoardState;
 import interface_adapter.board.BoardViewModel;
+import interface_adapter.remove_sticker.RemoveStickerController;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
@@ -45,6 +49,8 @@ public class StickerLayer extends JPanel implements PropertyChangeListener, Stic
     private String pendingStickerId;
     private String pendingImageUrl;
     private int stickersShown;
+    private RemoveStickerController removeStickerController;
+    private boolean removing;
 
     /**
      * Creates the layer.
@@ -80,6 +86,15 @@ public class StickerLayer extends JPanel implements PropertyChangeListener, Stic
         add(placingBar);
 
         drawStickers(viewModel.getState());
+    }
+
+    /**
+     * Turns on removing stickers: right-click a saved sticker to remove it (Use Case 3).
+     *
+     * @param controller removes a sticker from the board
+     */
+    public void setRemoveStickerController(RemoveStickerController controller) {
+        this.removeStickerController = controller;
     }
 
     /** Step 3: the bought sticker appears at a default spot, ready to drag. */
@@ -148,6 +163,16 @@ public class StickerLayer extends JPanel implements PropertyChangeListener, Stic
     private void showState(BoardState state) {
         final int before = stickersShown;
         drawStickers(state);
+        if (removing) {
+            removing = false;
+            final String removeError = state.getError();
+            if (removeError != null && !removeError.isEmpty()) {
+                showToast(removeError, true);
+            } else if (stickersShown < before) {
+                showToast("Sticker removed. You got a star back.", false);
+            }
+            return;
+        }
         if (pendingSticker == null) {
             return;
         }
@@ -168,11 +193,13 @@ public class StickerLayer extends JPanel implements PropertyChangeListener, Stic
                 remove(component);
             }
         }
+        final List<String> ids = state.getPlacementIds();
         final List<String> urls = state.getImageUrls();
         final List<Point> positions = state.getPositions();
-        final int count = Math.min(urls.size(), positions.size());
+        final int count = Math.min(ids.size(), Math.min(urls.size(), positions.size()));
         for (int i = 0; i < count; i++) {
-            final SavedSticker label = new SavedSticker();
+            final SavedSticker label = new SavedSticker(ids.get(i));
+            addRemoveMenu(label);
             label.setBounds(positions.get(i).x, positions.get(i).y, STICKER_SIZE, STICKER_SIZE);
             add(label);
             StickerImages.load(urls.get(i), STICKER_SIZE, icon -> {
@@ -257,10 +284,44 @@ public class StickerLayer extends JPanel implements PropertyChangeListener, Stic
         return button;
     }
 
+    /** Right-clicking a saved sticker offers to remove it, if removing is turned on. */
+    private void addRemoveMenu(SavedSticker label) {
+        if (removeStickerController == null) {
+            return;
+        }
+        final JPopupMenu menu = new JPopupMenu();
+        final JMenuItem remove = new JMenuItem("Remove sticker");
+        remove.addActionListener(event -> confirmRemove(label.getPlacementId()));
+        menu.add(remove);
+        label.setComponentPopupMenu(menu);
+        label.setToolTipText("Right-click to remove");
+    }
+
+    private void confirmRemove(String placementId) {
+        final int answer = JOptionPane.showConfirmDialog(this,
+                "Remove this sticker? You'll get its star back.", "Remove sticker",
+                JOptionPane.YES_NO_OPTION);
+        if (answer != JOptionPane.YES_OPTION) {
+            return;
+        }
+        final String boardId = viewModel.getState().getBoardId();
+        final String username = currentUser.get();
+        removing = true;
+        showToast("Removing...", false);
+        new Thread(() -> removeStickerController.execute(boardId, username, placementId)).start();
+    }
+
     /** A saved sticker on the board. */
     private static final class SavedSticker extends JLabel {
-        private SavedSticker() {
+        private final String placementId;
+
+        private SavedSticker(String placementId) {
             super("", SwingConstants.CENTER);
+            this.placementId = placementId;
+        }
+
+        private String getPlacementId() {
+            return placementId;
         }
     }
 }
