@@ -12,6 +12,7 @@ import org.json.JSONObject;
 import use_case.DataAccessException;
 import use_case.add_sticker.AddStickerDataAccessInterface;
 import use_case.add_task.AddTaskDataAccessInterface;
+import use_case.complete_task.CompleteTaskDataAccessInterface;
 import use_case.edit_task.EditTaskDataAccessInterface;
 import use_case.filter_tasks_by_status.FilterTasksDataAccessInterface;
 import use_case.view_completion_count.ViewCompletionCountDataAccessInterface;
@@ -37,7 +38,8 @@ import java.util.Map;
  */
 public class FirebaseBoardDataAccessObject implements AddStickerDataAccessInterface,
         FilterTasksDataAccessInterface, ViewCompletionCountDataAccessInterface,
-        EditTaskDataAccessInterface, AddTaskDataAccessInterface, LoadDashboardDataAccessInterface {
+        EditTaskDataAccessInterface, AddTaskDataAccessInterface,
+        LoadDashboardDataAccessInterface, CompleteTaskDataAccessInterface {
     private static final MediaType JSON = MediaType.get("application/json");
     private static final String STORED_IMAGE_PREFIX = "pixabay-";
 
