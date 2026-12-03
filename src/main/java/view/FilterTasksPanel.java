@@ -6,20 +6,15 @@ import interface_adapter.board.BoardViewModel;
 import interface_adapter.filter_tasks_by_status.FilterTasksController;
 import java.awt.BorderLayout;
 import java.awt.Component;
-import java.awt.Cursor;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
@@ -40,10 +35,6 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
     private final JComboBox<TaskStatus> statusBox = new JComboBox<>(TaskStatus.values());
     private final JCheckBox onlyMineBox = new JCheckBox("Only my tasks");
     private final DefaultListModel<String> results = new DefaultListModel<>();
-    /** The id of each task in results, in the same order. */
-    private final List<String> resultIds = new ArrayList<>();
-    private final JList<String> resultsList = new JList<>(results);
-    private Consumer<String> taskClickListener = taskId -> { };
     private final JLabel countLabel = new JLabel(" ");
     private final JLabel errorLabel = new JLabel(" ");
     private String currentUsername = "";
@@ -100,26 +91,6 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
         controller.execute(currentUsername, viewModel.getState().getBoardId(), status, members);
     }
 
-    /**
-     * Sets what happens when a task in the results is clicked, like opening it in the editor.
-     *
-     * @param listener told the id of the clicked task
-     */
-    public void setTaskClickListener(Consumer<String> listener) {
-        this.taskClickListener = listener;
-    }
-
-    /**
-     * Tells the click listener which task is in the given row of the results.
-     *
-     * @param row the row that was clicked
-     */
-    void clickRow(int row) {
-        if (row >= 0 && row < resultIds.size() && resultIds.get(row) != null) {
-            taskClickListener.accept(resultIds.get(row));
-        }
-    }
-
     @Override
     public void propertyChange(PropertyChangeEvent evt) {
         final BoardState state = viewModel.getState();
@@ -130,16 +101,8 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
         }
         errorLabel.setText(" ");
         results.clear();
-        resultIds.clear();
-        final List<String> ids = state.getVisibleTaskIds();
-        final List<String> names = state.getVisibleTaskNames();
-        for (int i = 0; i < names.size(); i++) {
-            results.addElement(names.get(i));
-            if (i < ids.size()) {
-                resultIds.add(ids.get(i));
-            } else {
-                resultIds.add(null);
-            }
+        for (String name : state.getVisibleTaskNames()) {
+            results.addElement(name);
         }
         final int count = results.size();
         if (count == 1) {
@@ -187,20 +150,10 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
     }
 
     private JList<String> buildResultsList() {
-        resultsList.setCellRenderer(new TaskRowRenderer());
-        resultsList.setBackground(Theme.WHITEBOARD);
-        resultsList.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        resultsList.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent event) {
-                final int row = resultsList.locationToIndex(event.getPoint());
-                // locationToIndex gives the nearest row, so check the click was really on it.
-                if (row >= 0 && resultsList.getCellBounds(row, row).contains(event.getPoint())) {
-                    clickRow(row);
-                }
-            }
-        });
-        return resultsList;
+        final JList<String> list = new JList<>(results);
+        list.setCellRenderer(new TaskRowRenderer());
+        list.setBackground(Theme.WHITEBOARD);
+        return list;
     }
 
     private JPanel buildFooter() {

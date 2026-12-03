@@ -88,6 +88,17 @@ public class StickerLayer extends JPanel implements PropertyChangeListener, Stic
         drawStickers(viewModel.getState());
     }
 
+    /** Allows mouse events to reach tasks underneath empty portions of the sticker layer. */
+    @Override
+    public boolean contains(int x, int y) {
+        for (java.awt.Component child : getComponents()) {
+            if (child.isVisible() && child.getBounds().contains(x, y)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Turns on removing stickers: right-click a saved sticker to remove it (Use Case 3).
      *
