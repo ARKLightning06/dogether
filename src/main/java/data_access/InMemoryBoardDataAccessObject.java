@@ -64,7 +64,7 @@ public class InMemoryBoardDataAccessObject implements AddStickerDataAccessInterf
     public void saveInvitation(Invitation invitation) {
         invitations.add(invitation);
     }
-}
+
     /**
      * Returns every stored board the user owns or is a member of.
      * @param username the user whose boards to find
