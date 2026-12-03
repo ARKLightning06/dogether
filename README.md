@@ -380,7 +380,7 @@ src/main/java/
    - `FIREBASE_DB_URL`: the team's Firebase Realtime Database URL
 3. Run `app.Main`.
 
-> The app is still being put together. `Main` currently opens the sticker search panel, and the other screens are being connected as their pull requests are merged.
+> The app is still being put together. `Main` uses `AppBuilder` to build every use case and opens the user's first board. Without `FIREBASE_DB_URL` it keeps boards in memory and starts with a sample board. Log in and the dashboard are connected as their pull requests are merged, so for now it opens for a fixed user.
 
 **Try the board view (user story 5):** run `app.BoardViewDemo`. It opens a sample board stored in memory (no Firebase or log in needed) so you can try:
 - the **progress bar** at the top, which shows how many of your assigned tasks you've completed

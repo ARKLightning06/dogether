@@ -7,14 +7,17 @@ import entity.PlacedStickerFactory;
 import entity.Sticker;
 import entity.Task;
 import entity.TaskFactory;
+import interface_adapter.board.BoardState;
+import interface_adapter.board.BoardViewModel;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests that the demo works out the board's stars the same way the sticker use cases do.
+ * Tests that BoardLoader copies a board into BoardViewModel and works out its stars
+ * the same way the sticker use cases do.
  */
-class BoardViewDemoTest {
+class BoardLoaderTest {
     private static final String USER = "mavi";
 
     private static Task doneTask(String name) {
@@ -30,7 +33,7 @@ class BoardViewDemoTest {
         board.addTask(doneTask("b"));
         board.addTask(new TaskFactory().create("not done", "", LocalDate.now(), "#FFFFFF", List.of(USER)));
 
-        assertEquals(2, BoardViewDemo.starsLeft(board));
+        assertEquals(2, BoardLoader.starsLeft(board));
     }
 
     @Test
@@ -40,7 +43,7 @@ class BoardViewDemoTest {
         board.addTask(doneTask("b"));
         board.addSticker(new PlacedStickerFactory().create(new Sticker("s1", "cat", "url"), 0, 0, USER));
 
-        assertEquals(1, BoardViewDemo.starsLeft(board));
+        assertEquals(1, BoardLoader.starsLeft(board));
     }
 
     @Test
@@ -48,6 +51,23 @@ class BoardViewDemoTest {
         final Board board = new Board("b1", "Board", USER);
         board.addSticker(new PlacedStickerFactory().create(new Sticker("s1", "cat", "url"), 0, 0, USER));
 
-        assertEquals(0, BoardViewDemo.starsLeft(board));
+        assertEquals(0, BoardLoader.starsLeft(board));
+    }
+
+    @Test
+    void openBoardFillsTheViewModel() {
+        final Board board = new Board("b1", "Chores", USER);
+        board.addTask(doneTask("Dishes"));
+        board.addTask(new TaskFactory().create("Trash", "", LocalDate.now(), "#FFFFFF", List.of(USER, "andrew")));
+        final BoardViewModel viewModel = new BoardViewModel();
+
+        BoardLoader.openBoard(board, viewModel);
+
+        final BoardState state = viewModel.getState();
+        assertEquals("b1", state.getBoardId());
+        assertEquals("Chores", state.getTitle());
+        assertEquals(List.of("Dishes", "Trash"), state.getTaskNames());
+        assertEquals(List.of("mavi's list", "Shared"), state.getTaskListNames());
+        assertEquals(1, state.getStars());
     }
 }
