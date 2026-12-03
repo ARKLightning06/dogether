@@ -40,7 +40,7 @@ import java.util.Map;
 public class FirebaseBoardDataAccessObject implements AddStickerDataAccessInterface,
         FilterTasksDataAccessInterface, ViewCompletionCountDataAccessInterface,
         EditTaskDataAccessInterface, AddTaskDataAccessInterface,
-        RemoveStickerDataAccessInterface {
+        RemoveStickerDataAccessInterface,
         LoadDashboardDataAccessInterface, CompleteTaskDataAccessInterface {
     private static final MediaType JSON = MediaType.get("application/json");
     private static final String STORED_IMAGE_PREFIX = "pixabay-";

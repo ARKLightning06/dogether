@@ -29,7 +29,7 @@ import java.util.List;
 public class InMemoryBoardDataAccessObject implements AddStickerDataAccessInterface,
         FilterTasksDataAccessInterface, ViewCompletionCountDataAccessInterface,
         EditTaskDataAccessInterface, AddTaskDataAccessInterface,
-        RemoveStickerDataAccessInterface {
+        RemoveStickerDataAccessInterface,
         CreateBoardDataAccessInterface, LoadDashboardDataAccessInterface,
         CompleteTaskDataAccessInterface {
     private final Map<String, Board> boards = new HashMap<>();
