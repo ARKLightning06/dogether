@@ -6,10 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import interface_adapter.board.BoardViewModel;
 import interface_adapter.filter_tasks_by_status.FilterTasksController;
+import interface_adapter.filter_tasks_by_status.FilterTasksPresenter;
 import interface_adapter.view_completion_count.ViewCompletionCountController;
+import java.util.ArrayList;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.filter_tasks_by_status.FilterTasksInputData;
+import use_case.filter_tasks_by_status.FilterTasksOutputData;
 import use_case.view_completion_count.ViewCompletionCountInputData;
 
 /**
@@ -23,6 +27,7 @@ class BoardViewTest {
     private FilterTasksInputData lastFilter;
     private ViewCompletionCountInputData lastCount;
     private int addTaskClicks;
+    private FilterTasksPanel filter;
 
     @BeforeEach
     void setUp() {
@@ -30,7 +35,7 @@ class BoardViewTest {
         viewModel.setBoardId("board-1");
         final CompletionCountPanel completion = new CompletionCountPanel(viewModel,
                 new ViewCompletionCountController(in -> lastCount = in));
-        final FilterTasksPanel filter = new FilterTasksPanel(viewModel,
+        filter = new FilterTasksPanel(viewModel,
                 new FilterTasksController(in -> lastFilter = in));
         boardView = new BoardView(viewModel, null, completion, filter,
                 new TaskListsPanel(viewModel), null, () -> addTaskClicks++);
@@ -86,5 +91,17 @@ class BoardViewTest {
         viewModel.firePropertyChanged();
 
         assertFalse(boardView.getErrorLabel().isVisible());
+    }
+
+    @Test
+    void taskClickListenerAlsoWorksForFilterResults() {
+        final List<String> clicked = new ArrayList<>();
+        boardView.setTaskClickListener(clicked::add);
+        new FilterTasksPresenter(viewModel).prepareSuccessView(
+                new FilterTasksOutputData(List.of("t1"), List.of("Buy milk")));
+
+        filter.clickRow(0);
+
+        assertEquals(List.of("t1"), clicked);
     }
 }

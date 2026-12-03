@@ -19,6 +19,7 @@ import interface_adapter.add_task.AddTaskPresenter;
 import interface_adapter.board.BoardViewModel;
 import interface_adapter.edit_task.EditTaskController;
 import interface_adapter.edit_task.EditTaskPresenter;
+import interface_adapter.edit_task.EditTaskState;
 import interface_adapter.edit_task.EditTaskViewModel;
 import interface_adapter.filter_tasks_by_status.FilterTasksController;
 import interface_adapter.filter_tasks_by_status.FilterTasksPresenter;
@@ -118,8 +119,10 @@ public final class BoardViewDemo {
                 new CompletionCountPanel(boardViewModel, countController),
                 new FilterTasksPanel(boardViewModel, filterController),
                 new TaskListsPanel(boardViewModel), stickerLayer,
-                () -> editorDialog.setVisible(true));
+                () -> openTaskEditor(editorDialog, null));
         boardView.setCurrentUsername(USER);
+        // Clicking a task opens the same editor, filled in with that task.
+        boardView.setTaskClickListener(taskId -> openTaskEditor(editorDialog, taskId));
 
         // When the task editor saves, its presenter switches back to the board:
         // close the editor and reload the board so the new task shows in its list.
@@ -138,6 +141,38 @@ public final class BoardViewDemo {
         frame.setSize(1100, 720);
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
+    }
+
+    /**
+     * Opens Mostafa's task editor. With no task id it starts blank ("Add Task");
+     * with a task id it loads that task, which puts the editor in "Edit Task" mode.
+     *
+     * @param dialog the popup the editor lives in
+     * @param taskId the task to edit, or null to add a new task
+     */
+    private void openTaskEditor(JDialog dialog, String taskId) {
+        final EditTaskState state = new EditTaskState();
+        final Task task;
+        if (taskId == null) {
+            task = null;
+        } else {
+            task = boards.getBoard(BOARD_ID).getTask(taskId);
+        }
+        if (task == null) {
+            dialog.setTitle("Add a task");
+        } else {
+            state.setTaskId(task.getId());
+            state.setName(task.getName());
+            state.setDescription(task.getDescription());
+            state.setDeadline(task.getDeadline());
+            state.setColour(task.getColour());
+            state.setAssignees(new ArrayList<>(task.getAssignees()));
+            state.setStatus(task.getStatus());
+            dialog.setTitle("Edit task");
+        }
+        editTaskViewModel.setState(state);
+        editTaskViewModel.firePropertyChanged();
+        dialog.setVisible(true);
     }
 
     private JDialog buildTaskEditor(JFrame frame) {
