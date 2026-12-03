@@ -1,12 +1,25 @@
 package view;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JPanel;
+
+import java.awt.Cursor;
+import java.awt.FlowLayout;
+import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 
 /**
  * A Logout Button for the Dashboard and Board.
  */
 public class LogoutPanel extends JPanel {
+
+    /**
+     * The constructor for the Logout Panel
+     * @param onLogout the Runnable action to log out
+     */
 
     public LogoutPanel(Runnable onLogout) {
         setOpaque(false);
