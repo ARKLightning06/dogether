@@ -58,7 +58,6 @@ import view.TaskListsPanel;
 public final class BoardViewDemo {
     private static final String USER = "mavi";
     private static final String BOARD_ID = "demo-board";
-    private static final int STARS = 3;
 
     // Data: one sample board saved in memory instead of Firebase.
     private final InMemoryBoardDataAccessObject boards = new InMemoryBoardDataAccessObject();
@@ -188,8 +187,25 @@ public final class BoardViewDemo {
         viewModel.setTaskStatuses(statuses);
         viewModel.setTaskAssignees(assignees);
         viewModel.setMembers(board.getMembers());
-        viewModel.setStars(STARS);
+        viewModel.setStars(starsLeft(board));
         viewModel.firePropertyChanged();
+    }
+
+    /**
+     * Works out the board's stars the same way the sticker use cases do:
+     * one star per finished task (status DONE), minus one per sticker placed.
+     *
+     * @param board the board
+     * @return the stars left to spend, never below 0
+     */
+    static int starsLeft(Board board) {
+        int done = 0;
+        for (Task task : board.getTasks()) {
+            if (task.getStatus() == TaskStatus.DONE) {
+                done++;
+            }
+        }
+        return Math.max(0, done - board.getStickers().size());
     }
 
     private static Board sampleBoard() {
