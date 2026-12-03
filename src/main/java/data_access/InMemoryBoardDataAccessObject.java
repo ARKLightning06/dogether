@@ -9,15 +9,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import use_case.add_sticker.AddStickerDataAccessInterface;
+import use_case.add_task.AddTaskDataAccessInterface;
+import use_case.edit_task.EditTaskDataAccessInterface;
 import use_case.create_board.CreateBoardDataAccessInterface;
 import use_case.filter_tasks_by_status.FilterTasksDataAccessInterface;
 import use_case.view_completion_count.ViewCompletionCountDataAccessInterface;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Keeps boards in memory. Used for tests and for running the app without Firebase.
  */
 public class InMemoryBoardDataAccessObject implements AddStickerDataAccessInterface,
         FilterTasksDataAccessInterface, ViewCompletionCountDataAccessInterface,
+        EditTaskDataAccessInterface, AddTaskDataAccessInterface,
         CreateBoardDataAccessInterface {
     private final Map<String, Board> boards = new HashMap<>();
     private final Set<String> users = new HashSet<>();
