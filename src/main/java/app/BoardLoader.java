@@ -1,9 +1,11 @@
 package app;
 
 import entity.Board;
+import entity.PlacedSticker;
 import entity.Task;
 import entity.TaskStatus;
 import interface_adapter.board.BoardViewModel;
+import java.awt.Point;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,7 +20,7 @@ final class BoardLoader {
     }
 
     /**
-     * Fills the board view model with the board's title, tasks, members and stars.
+     * Fills the board view model with the board's title, tasks, members, stickers and stars.
      *
      * @param board the board to show
      * @param viewModel the board view model to fill
@@ -51,9 +53,30 @@ final class BoardLoader {
         viewModel.setTaskStatuses(statuses);
         viewModel.setTaskAssignees(assignees);
         viewModel.setMembers(board.getMembers());
+        copyStickers(board, viewModel);
         viewModel.setStars(starsLeft(board));
         viewModel.setError("");
         viewModel.firePropertyChanged();
+    }
+
+    /**
+     * Copies the stickers saved on the board, so they show when the board opens.
+     *
+     * @param board the board
+     * @param viewModel the board view model to fill
+     */
+    private static void copyStickers(Board board, BoardViewModel viewModel) {
+        final List<String> placementIds = new ArrayList<>();
+        final List<String> imageUrls = new ArrayList<>();
+        final List<Point> positions = new ArrayList<>();
+        for (PlacedSticker sticker : board.getStickers()) {
+            placementIds.add(sticker.getPlacementId());
+            imageUrls.add(sticker.getSticker().getImageUrl());
+            positions.add(new Point(sticker.getX(), sticker.getY()));
+        }
+        viewModel.setPlacementIds(placementIds);
+        viewModel.setImageUrls(imageUrls);
+        viewModel.setPositions(positions);
     }
 
     /**

@@ -9,6 +9,7 @@ import entity.Task;
 import entity.TaskFactory;
 import interface_adapter.board.BoardState;
 import interface_adapter.board.BoardViewModel;
+import java.awt.Point;
 import java.time.LocalDate;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -69,5 +70,20 @@ class BoardLoaderTest {
         assertEquals(List.of("Dishes", "Trash"), state.getTaskNames());
         assertEquals(List.of("mavi's list", "Shared"), state.getTaskListNames());
         assertEquals(1, state.getStars());
+    }
+
+    @Test
+    void openBoardShowsTheSavedStickers() {
+        final Board board = new Board("b1", "Chores", USER);
+        board.addTask(doneTask("Dishes"));
+        board.addSticker(new PlacedStickerFactory().create(new Sticker("s1", "cat", "cat.png"), 40, 60, USER));
+        final BoardViewModel viewModel = new BoardViewModel();
+
+        BoardLoader.openBoard(board, viewModel);
+
+        final BoardState state = viewModel.getState();
+        assertEquals(1, state.getPlacementIds().size());
+        assertEquals(List.of("cat.png"), state.getImageUrls());
+        assertEquals(List.of(new Point(40, 60)), state.getPositions());
     }
 }
