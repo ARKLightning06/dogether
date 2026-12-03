@@ -79,7 +79,8 @@ public class CompleteTaskInteractor implements CompleteTaskInputBoundary {
 
         presenter.prepareSuccessView(new CompleteTaskOutputData(
                 updatedTask.getId(), updatedTask.getCompletedBy().size(),
-                updatedTask.getAssignees().size(), updatedTask.isFullyComplete()));
+                updatedTask.getAssignees().size(), updatedTask.isFullyComplete(),
+                updatedTask.getStatus()));
     }
 
     /**

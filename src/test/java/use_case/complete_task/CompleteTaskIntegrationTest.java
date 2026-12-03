@@ -31,6 +31,8 @@ class CompleteTaskIntegrationTest {
         board.addTask(new Task("t", "Task", "", null, "#123456", List.of("alice", "bob")));
         dao.saveBoard(board);
         model = new BoardViewModel();
+        model.getState().setTaskIds(List.of("t"));
+        model.getState().setTaskStatuses(List.of(TaskStatus.TO_DO));
         controller = new CompleteTaskController(new CompleteTaskInteractor(dao, new CompleteTaskPresenter(model)));
     }
 
@@ -39,10 +41,12 @@ class CompleteTaskIntegrationTest {
         controller.execute("alice", "b", "t");
         assertEquals(1, model.getState().getLastTaskCompletedCount());
         assertFalse(model.getState().isLastTaskFullyComplete());
+        assertEquals(List.of(TaskStatus.TO_DO), model.getState().getTaskStatuses());
         controller.execute("bob", "b", "t");
         assertEquals(TaskStatus.DONE, dao.getBoard("b").getTask("t").getStatus());
         assertEquals(2, model.getState().getLastTaskCompletedCount());
         assertTrue(model.getState().isLastTaskFullyComplete());
+        assertEquals(List.of(TaskStatus.DONE), model.getState().getTaskStatuses());
     }
 
     @Test
