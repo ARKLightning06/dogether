@@ -50,10 +50,22 @@ public class FirebaseUserDataAccessObject implements SignupDataAccessInterface,
         this.userFactory = userFactory;
     }
 
+    /**
+     *
+     * @param username is the user being searched for
+     * @return true if it exists; false otherwise
+     */
+    @Override
     public boolean existsByUsername(String username) {
         return fetchUser(username) != null;
     }
 
+    /**
+     * @param username the username to look up
+     * @return the user with the given username
+     */
+
+    @Override
     public User get(String username) {
         final JSONObject json = fetchUser(username);
         if (json == null) {
@@ -66,6 +78,11 @@ public class FirebaseUserDataAccessObject implements SignupDataAccessInterface,
         }
     }
 
+    /**
+     * Saves the user to the database
+     * @param user is the user to be saved
+     */
+    @Override
     public void save(User user) {
         try {
             final JSONObject json = new JSONObject();
@@ -85,10 +102,19 @@ public class FirebaseUserDataAccessObject implements SignupDataAccessInterface,
         }
     }
 
+    /**
+     * Sets the current user's username
+     * @param username the current username
+     */
+    @Override
     public void setCurrentUsername(String username) {
         this.currentUsername = username;
     }
 
+    /**
+     * @return the username of the current username
+     */
+    @Override
     public String getCurrentUsername() {
         return currentUsername;
     }
