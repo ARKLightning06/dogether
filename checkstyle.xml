@@ -7,7 +7,6 @@
   DoGether Checkstyle rules.
   Based on common Java conventions, adjusted for this project:
   4-space indentation and 120-character lines.
-  Run with: mvn checkstyle:check
 -->
 <module name="Checker">
     <property name="charset" value="UTF-8"/>
