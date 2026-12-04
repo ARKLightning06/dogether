@@ -134,18 +134,25 @@ public class StickerLayer extends JPanel implements PropertyChangeListener, Stic
     }
 
     /** Step 5: save where it was dropped (extension 4a: the default spot if it wasn't moved). */
+    /** Clears unsaved placement state when leaving a board. */
+    public void resetPendingPlacement() {
+        removePending();
+        removing = false;
+        toast.setVisible(false);
+    }
+
     private void savePending() {
         if (pendingSticker == null) {
             return;
         }
-        final BoardState state = viewModel.getState();
+        final String boardId = viewModel.getState().getBoardId();
         final int x = pendingSticker.getX();
         final int y = pendingSticker.getY();
         final String stickerId = pendingStickerId;
         final String imageUrl = pendingImageUrl;
         final String username = currentUser.get();
         showToast("Saving...", false);
-        new Thread(() -> addStickerController.execute(state.getBoardId(), username, stickerId, "",
+        new Thread(() -> addStickerController.execute(boardId, username, stickerId, "",
                 imageUrl, x, y)).start();
     }
 

@@ -11,13 +11,4 @@ public final class BoardViewDemo {
     private BoardViewDemo() {
     }
 
-    /**
-     * Builds the app on the sample board and opens it.
-     *
-     * @param args not used
-     */
-    public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> new AppBuilder(Main.sampleBoards(), Main.stickerSearch(), Main.USER)
-                .addBoardView().build().setVisible(true));
-    }
 }
