@@ -1,140 +1,205 @@
 package app;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 import data_access.InMemoryBoardDataAccessObject;
-import entity.Board;
-import interface_adapter.board.BoardState;
+import data_access.InMemoryUserDataAccessObject;
+import entity.UserFactory;
+import interface_adapter.login.LoginViewModel;
+import java.awt.Component;
+import java.awt.Container;
 import java.awt.GraphicsEnvironment;
 import java.util.List;
+import javax.swing.JButton;
 import javax.swing.JFrame;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import use_case.DataAccessException;
-import view.BoardView;
+import view.LoginView;
 
 /**
- * Tests that AppBuilder builds the board screen and opens the user's first board.
- * These need a screen, since the app has a window and dialogs.
+ * Tests the construction and initial navigation of the application.
+ *
+ * <p>These tests require a graphical environment because AppBuilder
+ * constructs Swing windows and dialogs.
  */
 class AppBuilderTest {
-    private static final String USER = "mavi";
-    private InMemoryBoardDataAccessObject boards;
 
+    private InMemoryBoardDataAccessObject boards;
+    private InMemoryUserDataAccessObject users;
+
+    private AppBuilder builder;
+    private JFrame frame;
+
+    /**
+     * Initializes the application builder before each test.
+     */
     @BeforeEach
     void setUp() {
-        assumeFalse(GraphicsEnvironment.isHeadless(), "needs a screen");
+        assumeFalse(GraphicsEnvironment.isHeadless(), "Needs a screen.");
         boards = new InMemoryBoardDataAccessObject();
+        users = new InMemoryUserDataAccessObject(boards);
+        builder = new AppBuilder(boards, users, query -> List.of());
     }
 
-    private AppBuilder builder(InMemoryBoardDataAccessObject storage) {
-        return new AppBuilder(storage, query -> List.of(), USER);
+    /**
+     * Disposes the application window after each test.
+     */
+    @AfterEach
+    void tearDown() {
+        if (frame != null) {
+            frame.dispose();
+        }
     }
 
+    /**
+     * Tests that adding the board view returns the same builder.
+     */
     @Test
-    void opensTheUsersFirstBoard() {
-        boards.saveBoard(SampleBoard.create(USER));
-        final AppBuilder app = builder(boards).addBoardView();
-
-        final JFrame frame = app.build();
-
-        final BoardState state = app.getBoardViewModel().getState();
-        assertEquals(SampleBoard.ID, state.getBoardId());
-        assertEquals("CSC207 Study Group", state.getTitle());
-        assertEquals(6, state.getTaskIds().size());
-        assertEquals(BoardView.VIEW_NAME, app.getViewManager().getCurrentViewName());
-        assertEquals(1, frame.getContentPane().getComponentCount());
-        frame.dispose();
+    void addBoardViewReturnsBuilder() {
+        assertSame(builder, builder.addBoardView());
     }
 
+    /**
+     * Tests that adding account views returns the same builder.
+     */
     @Test
-    void noBoardsShowsAMessage() {
-        final AppBuilder app = builder(boards).addBoardView();
-
-        app.build().dispose();
-
-        assertEquals("You don't have any boards yet.", app.getBoardViewModel().getState().getError());
+    void addAccountViewsReturnsBuilder() {
+        assertSame(builder, builder.addAccountViews());
     }
 
-    @Test
-    void storageFailureShowsAMessage() {
-        final InMemoryBoardDataAccessObject broken = new InMemoryBoardDataAccessObject() {
-            @Override
-            public List<Board> getBoardsForUser(String username) {
-                throw new DataAccessException("offline");
-            }
-        };
-        final AppBuilder app = builder(broken).addBoardView();
-
-        app.build().dispose();
-
-        assertEquals("Couldn't load your boards. Try again.", app.getBoardViewModel().getState().getError());
-    }
-
+    /**
+     * Tests that building without registering screens fails.
+     */
     @Test
     void buildingWithNoScreensFails() {
-        assertThrows(IllegalStateException.class, () -> builder(boards).build());
+        assertThrows(IllegalStateException.class, builder::build);
     }
 
+    /**
+     * Tests that building without account views fails.
+     */
     @Test
-    void clickingATaskLoadsItIntoTheEditor() {
-        boards.saveBoard(SampleBoard.create(USER));
-        final AppBuilder app = builder(boards).addBoardView();
-        final JFrame frame = app.build();
-        app.getEditorDialog().setModal(false);
-        final String taskId = app.getBoardViewModel().getState().getTaskIds().get(3);
+    void buildingWithoutAccountViewsFails() {
+        builder.addBoardView();
 
-        app.openTaskEditor(taskId);
-
-        assertEquals(taskId, app.getEditTaskViewModel().getState().getTaskId());
-        assertEquals("Edit task", app.getEditorDialog().getTitle());
-        app.getEditorDialog().dispose();
-        frame.dispose();
+        assertThrows(IllegalStateException.class, builder::build);
     }
 
+    /**
+     * Tests that building without the board view fails.
+     */
     @Test
-    void openingTheAppLoadsTheBoardOnlyOnce() {
-        final int[] loads = {0};
-        final InMemoryBoardDataAccessObject counting = new InMemoryBoardDataAccessObject() {
-            @Override
-            public Board getBoard(String boardId) {
-                loads[0]++;
-                return super.getBoard(boardId);
+    void buildingWithoutBoardViewFails() {
+        builder.addAccountViews();
+
+        assertThrows(IllegalStateException.class, builder::build);
+    }
+
+    /**
+     * Tests that the builder creates the application window.
+     */
+    @Test
+    void buildsApplicationWindow() {
+        frame = builder.addBoardView()
+                .addAccountViews()
+                .build();
+
+        assertEquals("DoGether", frame.getTitle());
+        assertTrue(frame.getContentPane().getComponentCount() > 0);
+        assertEquals(JFrame.EXIT_ON_CLOSE,
+                frame.getDefaultCloseOperation());
+    }
+
+    /**
+     * Tests that building the application does not display the window.
+     */
+    @Test
+    void buildingDoesNotShowWindow() {
+        frame = builder.addBoardView()
+                .addAccountViews()
+                .build();
+
+        assertFalse(frame.isVisible());
+    }
+
+    /**
+     * Tests that the application initially displays the login screen.
+     */
+    @Test
+    void applicationStartsAtLogin() {
+        frame = builder.addBoardView()
+                .addAccountViews()
+                .build();
+
+        boolean loginVisible = false;
+
+        for (Component component : frame.getContentPane().getComponents()) {
+            if (component instanceof LoginView && component.isVisible()) {
+                loginVisible = true;
             }
-        };
-        counting.saveBoard(SampleBoard.create(USER));
-        final AppBuilder app = builder(counting).addBoardView();
-        final int beforeBuild = loads[0];
+        }
 
-        app.build().dispose();
-
-        // one load to open the board, plus one each for the progress bar and the filter
-        assertEquals(beforeBuild + 3, loads[0]);
+        assertTrue(loginVisible);
     }
 
+    /** Verifies login uses the injected account DAO and reaches the dashboard. */
     @Test
-    void storageFailureWhenClickingATaskShowsAMessage() {
-        final boolean[] broken = {false};
-        final InMemoryBoardDataAccessObject flaky = new InMemoryBoardDataAccessObject() {
-            @Override
-            public Board getBoard(String boardId) {
-                if (broken[0]) {
-                    throw new DataAccessException("offline");
+    void loginUsesInjectedStorage() throws Exception {
+        SwingUtilities.invokeAndWait(this::verifyLogin);
+    }
+
+    /** Exercises the login controls on the Swing event-dispatch thread. */
+    private void verifyLogin() {
+        users.save(new UserFactory().create("testuser", "testpassword"));
+        frame = builder.addBoardView().addAccountViews().build();
+        final LoginView login = findComponent(frame.getContentPane(), LoginView.class);
+        findComponent(login, JTextField.class).setText("testuser");
+        findComponent(login, JPasswordField.class).setText("testpassword");
+        findLoginButton(login).doClick();
+        assertEquals("testuser", users.getCurrentUsername());
+        assertFalse(login.isVisible());
+    }
+
+    /** Finds the first descendant of the requested component type. */
+    private static <T extends Component> T findComponent(Container root, Class<T> type) {
+        for (Component child : root.getComponents()) {
+            if (type.isInstance(child)
+                    && (type != JTextField.class || !(child instanceof JPasswordField))) {
+                return type.cast(child);
+            }
+            if (child instanceof Container) {
+                final T found = findComponent((Container) child, type);
+                if (found != null) {
+                    return found;
                 }
-                return super.getBoard(boardId);
             }
-        };
-        flaky.saveBoard(SampleBoard.create(USER));
-        final AppBuilder app = builder(flaky).addBoardView();
-        final JFrame frame = app.build();
-        final String taskId = app.getBoardViewModel().getState().getTaskIds().get(0);
-        broken[0] = true;
+        }
+        return null;
+    }
 
-        app.openTaskEditor(taskId);
-
-        assertEquals("Couldn't load the task. Try again.", app.getBoardViewModel().getState().getError());
-        frame.dispose();
+    /** Finds the login action rather than the signup navigation button. */
+    private static JButton findLoginButton(Container root) {
+        for (Component child : root.getComponents()) {
+            if (child instanceof JButton
+                    && LoginViewModel.LOGIN_BUTTON_LABEL.equals(((JButton) child).getText())) {
+                return (JButton) child;
+            }
+            if (child instanceof Container) {
+                final JButton found = findLoginButton((Container) child);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 }

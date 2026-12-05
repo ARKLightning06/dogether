@@ -20,6 +20,8 @@ import javax.swing.ListSelectionModel;
  * with a message when they have none and a Try again button when loading fails.
  */
 public class DashboardView extends JPanel implements PropertyChangeListener {
+    private Runnable onCreate = () -> { };
+    private java.util.function.Consumer<String> onOpen = id -> { };
     private final DashboardViewModel dashboardViewModel;
     private final LoadDashboardController loadDashboardController;
 
@@ -65,8 +67,26 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
         tryAgainButton.addActionListener(e ->
                 loadDashboardController.execute(dashboardViewModel.getState().getUsername()));
 
-        // TODO: switch to CreateBoardView once the ViewManager exists
-        // TODO: open the clicked board with OpenBoardController (#31)
+        createBoardButton.addActionListener(e -> onCreate.run());
+        JButton open = new JButton("Open selected board");
+        open.addActionListener(e -> openSelected());
+        add(open);
+        boardList.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                int index = boardList.locationToIndex(e.getPoint());
+                if (e.getClickCount() == 2 && index >= 0
+                        && boardList.getCellBounds(index, index).contains(e.getPoint())) {
+                    openSelected();
+                }
+            }
+        });
+        boardList.getInputMap().put(javax.swing.KeyStroke.getKeyStroke("ENTER"), "openBoard");
+        boardList.getActionMap().put("openBoard", new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                openSelected(); }
+        });
 
         propertyChange(null);
     }
@@ -101,6 +121,19 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
         errorLabel.setVisible(hasError);
         tryAgainButton.setVisible(hasError);
         emptyLabel.setVisible(!hasBoards && !hasError);
+    }
+
+    public void setNavigation(Runnable create, java.util.function.Consumer<String> open) {
+        onCreate = create;
+        onOpen = open;
+    }
+
+    private void openSelected() {
+        int index = boardList.getSelectedIndex();
+        java.util.List<String> ids = dashboardViewModel.getState().getBoardIds();
+        if (index >= 0 && index < ids.size()) {
+            onOpen.accept(ids.get(index));
+        }
     }
 
     DefaultListModel<String> getBoardListModel() {
