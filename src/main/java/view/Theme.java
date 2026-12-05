@@ -1,16 +1,14 @@
 package view;
 
 import java.awt.Color;
-import java.awt.Font;
-import java.awt.GraphicsEnvironment;
-import java.util.Arrays;
-import java.util.List;
-
 import java.awt.Component;
+import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GraphicsEnvironment;
 import java.awt.RenderingHints;
-
+import java.util.Arrays;
+import java.util.List;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JComponent;
@@ -39,8 +37,13 @@ public final class Theme {
     public static final Color MUTED = new Color(0x6E675F);
     /** Error messages. */
     public static final Color ERROR = new Color(0xA32D2D);
+    /** Rose accent for interactive text and highlights. */
+    public static final Color ACCENT = new Color(0xD4537E);
     /** The star icon and star count. */
     public static final Color STAR = new Color(0xE0A526);
+
+    /** Text and border colour for in-progress tasks. */
+    public static final Color STATUS_PROGRESS_INK = new Color(0x92651F);
 
     /** Pastel pink, for highlights and board cards. */
     public static final Color PINK = new Color(0xF9D5E2);
@@ -113,6 +116,7 @@ public final class Theme {
 
     /**
      * Creates the rounded white card that holds a view's form.
+     *
      * @return the card panel
      */
     public static JPanel createCard() {
@@ -136,6 +140,7 @@ public final class Theme {
 
     /**
      * Creates a small label stacked above a styled input field.
+     *
      * @param text the label text
      * @param field the input field to style and place under the label
      * @return the panel containing the label and the field

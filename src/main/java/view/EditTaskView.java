@@ -8,6 +8,7 @@ import interface_adapter.edit_task.EditTaskViewModel;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
+import java.awt.Dialog;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
@@ -22,6 +23,7 @@ import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Toolkit;
+import java.awt.Window;
 import java.awt.event.ActionEvent;
 import java.awt.event.FocusAdapter;
 import java.awt.event.FocusEvent;
@@ -46,19 +48,17 @@ import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
-import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
-import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JScrollBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
-import javax.swing.JToggleButton;
 import javax.swing.KeyStroke;
 import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingConstants;
@@ -111,7 +111,7 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
     private final Map<String, JCheckBox> assigneeOptions = new LinkedHashMap<>();
     private boolean boardMembersLoaded;
     private final JPanel statusSelector = new JPanel(new GridLayout(1, 3, 6, 0));
-    private final Map<TaskStatus, JToggleButton> statusButtons = new LinkedHashMap<>();
+    private final Map<TaskStatus, JButton> statusButtons = new LinkedHashMap<>();
     private TaskStatus selectedStatus = TaskStatus.TO_DO;
 
     private final JLabel titleLabel = new JLabel();
@@ -216,17 +216,19 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
     }
 
     private void initializeStatusButtons() {
-        statusSelector.setOpaque(false);
-        final ButtonGroup group = new ButtonGroup();
+        statusSelector.setBackground(Theme.BACKGROUND);
+        statusSelector.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Theme.FRAME, 1, true),
+                BorderFactory.createEmptyBorder(3, 3, 3, 3)));
         for (TaskStatus status : TaskStatus.values()) {
-            final JToggleButton button = new JToggleButton(statusText(status));
+            final JButton button = new JButton(statusText(status));
             button.setFont(Theme.getBodyFont(Font.BOLD, 12f));
             button.setFocusPainted(false);
+            button.setBorderPainted(false);
             button.setOpaque(true);
-            button.setContentAreaFilled(true);
+            button.setBorder(BorderFactory.createEmptyBorder(7, 6, 7, 6));
             button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             button.addActionListener(event -> setSelectedStatus(status));
-            group.add(button);
             statusButtons.put(status, button);
             statusSelector.add(button);
         }
@@ -370,20 +372,13 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
         selectedStatus = status == null ? TaskStatus.TO_DO : status;
         statusButtons.forEach((value, button) -> {
             final boolean active = value == selectedStatus;
-            final Color tint;
-            if (value == TaskStatus.DONE) {
-                tint = Theme.MINT;
-            } else if (value == TaskStatus.IN_PROGRESS) {
-                tint = Theme.BUTTER;
+            if (active) {
+                button.setBackground(Theme.MINT);
+                button.setForeground(Theme.TEXT);
             } else {
-                tint = Theme.BACKGROUND;
+                button.setBackground(Theme.BACKGROUND);
+                button.setForeground(Theme.MUTED);
             }
-            button.setSelected(active);
-            button.setForeground(active ? Theme.TEXT : Theme.MUTED);
-            button.setBackground(active ? tint : Theme.WHITEBOARD);
-            button.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(Theme.FRAME, 1, true),
-                    BorderFactory.createEmptyBorder(7, 5, 7, 5)));
         });
         refreshEditor();
     }
@@ -401,6 +396,8 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
                 label.setFont(Theme.getBodyFont(Font.BOLD, 13f));
                 label.setForeground(Theme.TEXT);
                 final JButton add = createSecondaryButton("+");
+                add.setForeground(Theme.ACCENT);
+                add.setFont(Theme.getBodyFont(Font.BOLD, 13f));
                 add.setBorder(BorderFactory.createCompoundBorder(
                         BorderFactory.createLineBorder(Theme.FRAME, 1, true),
                         BorderFactory.createEmptyBorder(2, 9, 2, 9)));
@@ -453,13 +450,60 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
         if (saving || !hasChanges()) {
             return;
         }
-        final int result = JOptionPane.showConfirmDialog(this,
-                "Discard your unsaved changes?", "Discard changes",
-                JOptionPane.YES_NO_OPTION);
-        if (result == JOptionPane.YES_OPTION) {
+        if (confirmDiscard()) {
             editTaskViewModel.setState(copyState(original));
             editTaskViewModel.firePropertyChanged();
         }
+    }
+
+    private boolean confirmDiscard() {
+        final Window owner = SwingUtilities.getWindowAncestor(this);
+        final JDialog dialog = new JDialog(owner, "Discard changes",
+                Dialog.ModalityType.APPLICATION_MODAL);
+        final boolean[] confirmed = {false};
+
+        final JPanel root = new JPanel(new BorderLayout(0, 14));
+        root.setBackground(Theme.WHITEBOARD);
+        root.setBorder(BorderFactory.createEmptyBorder(16, 18, 14, 18));
+
+        final JLabel message = new JLabel("Discard your unsaved changes?");
+        message.setFont(Theme.getBodyFont(Font.PLAIN, 13f));
+        message.setForeground(Theme.TEXT);
+
+        final JButton cancelButton = createSecondaryButton("No");
+        cancelButton.addActionListener(event -> dialog.dispose());
+
+        final JButton discardConfirmButton = createSecondaryButton("Yes");
+        discardConfirmButton.setBackground(Theme.PINK);
+        discardConfirmButton.setFont(Theme.getBodyFont(Font.BOLD, 13f));
+        discardConfirmButton.addActionListener(event -> {
+            confirmed[0] = true;
+            dialog.dispose();
+        });
+
+        final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        buttons.setOpaque(false);
+        buttons.add(cancelButton);
+        buttons.add(discardConfirmButton);
+
+        root.add(message, BorderLayout.CENTER);
+        root.add(buttons, BorderLayout.SOUTH);
+
+        dialog.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(
+                KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "closeDiscard");
+        dialog.getRootPane().getActionMap().put("closeDiscard", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                dialog.dispose();
+            }
+        });
+
+        dialog.setContentPane(root);
+        dialog.setResizable(false);
+        dialog.pack();
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+        return confirmed[0];
     }
 
     private void refreshEditor() {
@@ -471,7 +515,7 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
         nameError.setText(!validName && dirty ? "Enter a task name." : " ");
         descriptionCount.setForeground(Theme.MUTED);
         descriptionCount.setText(descriptionArea.getText().length() + " characters");
-        changesLabel.setForeground(dirty ? Theme.TEXT : Theme.MUTED);
+        changesLabel.setForeground(dirty ? Theme.ACCENT : Theme.MUTED);
         changesLabel.setText(saving ? "Saving..." : dirty ? "Unsaved changes" : "No unsaved changes");
         final boolean canSave = !saving && validName && boardMembersLoaded
                 && username != null && !username.isBlank() && boardId != null && !boardId.isBlank()
@@ -657,14 +701,16 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
         picker.setBackground(Theme.WHITEBOARD);
         picker.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(Theme.FRAME, 1, true),
-                BorderFactory.createEmptyBorder(8, 10, 8, 8)));
+                BorderFactory.createEmptyBorder(8, 12, 8, 8)));
         deadlineSummary.setFont(Theme.getBodyFont(Font.PLAIN, 14f));
         picker.add(deadlineSummary, BorderLayout.CENTER);
         final JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         actions.setOpaque(false);
+        deadlineButton.setFont(Theme.getBodyFont(Font.BOLD, 12f));
         deadlineButton.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(Theme.FRAME, 1, true),
                 BorderFactory.createEmptyBorder(5, 11, 5, 11)));
+        clearDeadlineButton.setFont(Theme.getBodyFont(Font.BOLD, 12f));
         clearDeadlineButton.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(Theme.FRAME, 1, true),
                 BorderFactory.createEmptyBorder(5, 11, 5, 11)));
@@ -693,7 +739,8 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
         for (int i = 0; i < labels.length; i++) {
             final int offset = offsets[i];
             final JButton quick = createSecondaryButton(labels[i]);
-            quick.setFont(Theme.getBodyFont(Font.PLAIN, 12f));
+            quick.setForeground(Theme.ACCENT);
+            quick.setFont(Theme.getBodyFont(Font.BOLD, 12f));
             quick.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createLineBorder(Theme.FRAME, 1, true),
                     BorderFactory.createEmptyBorder(5, 10, 5, 10)));
@@ -735,12 +782,14 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
         final JLabel monthLabel = new JLabel(calendarMonth.format(
                 DateTimeFormatter.ofPattern("MMMM uuuu", Locale.ENGLISH)), SwingConstants.CENTER);
         monthLabel.setForeground(Theme.TEXT);
-        monthLabel.setFont(Theme.getTitleFont(16f));
+        monthLabel.setFont(Theme.getBodyFont(Font.BOLD, 14f));
         final JButton previous = createSecondaryButton("<");
+        previous.setFont(Theme.getBodyFont(Font.BOLD, 12f));
         previous.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(Theme.FRAME, 1, true),
                 BorderFactory.createEmptyBorder(4, 10, 4, 10)));
         final JButton next = createSecondaryButton(">");
+        next.setFont(Theme.getBodyFont(Font.BOLD, 12f));
         next.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(Theme.FRAME, 1, true),
                 BorderFactory.createEmptyBorder(4, 10, 4, 10)));
@@ -786,11 +835,11 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
                 ? createPrimaryButton(Integer.toString(day))
                 : createSecondaryButton(Integer.toString(day));
         button.setMargin(new Insets(0, 0, 0, 0));
-        button.setFont(Theme.getBodyFont(selected ? Font.BOLD : Font.PLAIN, 12f));
+        button.setFont(Theme.getBodyFont(Font.BOLD, 12f));
         button.getAccessibleContext().setAccessibleName(date.format(DEADLINE_FORMAT));
         if (!selected) {
             button.setBorder(BorderFactory.createLineBorder(
-                    date.equals(LocalDate.now()) ? Theme.MUTED : Theme.FRAME, 1, true));
+                    date.equals(LocalDate.now()) ? Theme.ACCENT : Theme.FRAME, 1, true));
         } else {
             button.setBorder(BorderFactory.createLineBorder(Theme.FRAME, 1, true));
         }
@@ -830,7 +879,7 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
 
     private JButton createCalendarShortcutButton(String text) {
         final JButton button = createSecondaryButton(text);
-        button.setFont(Theme.getBodyFont(Font.PLAIN, 12f));
+        button.setFont(Theme.getBodyFont(Font.BOLD, 12f));
         button.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(Theme.FRAME, 1, true),
                 BorderFactory.createEmptyBorder(4, 9, 4, 9)));
@@ -862,7 +911,7 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
 
     private void setInputBorder(JTextComponent input, boolean focused) {
         input.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(focused ? Theme.MUTED : Theme.FRAME, 1, true),
+                BorderFactory.createLineBorder(focused ? Theme.ACCENT : Theme.FRAME, 1, true),
                 BorderFactory.createEmptyBorder(8, 10, 8, 10)));
     }
 
