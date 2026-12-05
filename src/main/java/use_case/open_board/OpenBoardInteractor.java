@@ -3,7 +3,6 @@ package use_case.open_board;
 import entity.Board;
 import entity.PlacedSticker;
 import entity.Task;
-import entity.TaskStatus;
 import use_case.DataAccessException;
 
 import java.util.ArrayList;
