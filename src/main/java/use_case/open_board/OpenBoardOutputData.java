@@ -16,6 +16,8 @@ public class OpenBoardOutputData {
     private final String title;
     private final List<OpenBoardTaskData> tasks;
     private final Map<String, Permission> members;
+    private final List<OpenBoardStickerData> stickers;
+    private final int stars;
 
     /**
      * Creates the output data.
@@ -24,13 +26,18 @@ public class OpenBoardOutputData {
      * @param title the board's title
      * @param tasks the details of each task on the board, in board order
      * @param members the board's members and whether they can edit or only view
+     * @param stickers the stickers placed on the board
+     * @param stars the board stars left to spend (finished tasks minus stickers placed)
      */
     public OpenBoardOutputData(String boardId, String title, List<OpenBoardTaskData> tasks,
-                               Map<String, Permission> members) {
+                               Map<String, Permission> members, List<OpenBoardStickerData> stickers,
+                               int stars) {
         this.boardId = boardId;
         this.title = title;
         this.tasks = new ArrayList<>(tasks);
         this.members = members;
+        this.stickers = new ArrayList<>(stickers);
+        this.stars = stars;
     }
 
     /**
@@ -151,4 +158,21 @@ public class OpenBoardOutputData {
         return Map.copyOf(members);
     }
 
+    /**
+     * Returns the stickers placed on the board.
+     *
+     * @return a copy of the stickers, in the order they were placed
+     */
+    public List<OpenBoardStickerData> getStickers() {
+        return new ArrayList<>(stickers);
+    }
+
+    /**
+     * Returns the board stars left to spend on stickers.
+     *
+     * @return the stars
+     */
+    public int getStars() {
+        return stars;
+    }
 }
