@@ -84,7 +84,8 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
         boardList.getInputMap().put(javax.swing.KeyStroke.getKeyStroke("ENTER"), "openBoard");
         boardList.getActionMap().put("openBoard", new javax.swing.AbstractAction() {
             @Override
-            public void actionPerformed(java.awt.event.ActionEvent e) { openSelected(); }
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                openSelected(); }
         });
 
         propertyChange(null);
@@ -130,7 +131,9 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
     private void openSelected() {
         int index = boardList.getSelectedIndex();
         java.util.List<String> ids = dashboardViewModel.getState().getBoardIds();
-        if (index >= 0 && index < ids.size()) onOpen.accept(ids.get(index));
+        if (index >= 0 && index < ids.size()) {
+            onOpen.accept(ids.get(index));
+        }
     }
 
     DefaultListModel<String> getBoardListModel() {
