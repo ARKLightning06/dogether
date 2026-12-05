@@ -1,298 +1,690 @@
 package app;
 
+import data_access.CachingStickerDataAccessObject;
+import data_access.CombinedStickerDataAccessObject;
+import data_access.FirebaseBoardDataAccessObject;
+import data_access.FirebaseUserDataAccessObject;
+import data_access.GiphyStickerDataAccessObject;
+import data_access.PixabayStickerDataAccessObject;
 import entity.Board;
+import entity.BoardFactory;
 import entity.PlacedStickerFactory;
 import entity.Task;
 import entity.TaskFactory;
+import entity.UserFactory;
 import interface_adapter.ViewManagerModel;
 import interface_adapter.add_sticker.AddStickerController;
 import interface_adapter.add_sticker.AddStickerPresenter;
 import interface_adapter.add_task.AddTaskController;
 import interface_adapter.add_task.AddTaskPresenter;
+import interface_adapter.board.BoardState;
 import interface_adapter.board.BoardViewModel;
+import interface_adapter.complete_task.CompleteTaskController;
+import interface_adapter.complete_task.CompleteTaskPresenter;
+import interface_adapter.create_board.CreateBoardController;
+import interface_adapter.create_board.CreateBoardPresenter;
+import interface_adapter.create_board.CreateBoardState;
+import interface_adapter.create_board.CreateBoardViewModel;
+import interface_adapter.dashboard.DashboardState;
+import interface_adapter.dashboard.DashboardViewModel;
 import interface_adapter.edit_task.EditTaskController;
 import interface_adapter.edit_task.EditTaskPresenter;
 import interface_adapter.edit_task.EditTaskState;
 import interface_adapter.edit_task.EditTaskViewModel;
 import interface_adapter.filter_tasks_by_status.FilterTasksController;
 import interface_adapter.filter_tasks_by_status.FilterTasksPresenter;
+import interface_adapter.load_dashboard.LoadDashboardController;
+import interface_adapter.load_dashboard.LoadDashboardPresenter;
+import interface_adapter.login.LoginController;
+import interface_adapter.login.LoginPresenter;
+import interface_adapter.login.LoginViewModel;
+import interface_adapter.logout.LogoutController;
+import interface_adapter.logout.LogoutPresenter;
 import interface_adapter.remove_sticker.RemoveStickerController;
 import interface_adapter.remove_sticker.RemoveStickerPresenter;
 import interface_adapter.search_sticker.SearchStickerController;
 import interface_adapter.search_sticker.SearchStickerPresenter;
 import interface_adapter.search_sticker.SearchStickerViewModel;
+import interface_adapter.signup.SignupController;
+import interface_adapter.signup.SignupPresenter;
+import interface_adapter.signup.SignupViewModel;
 import interface_adapter.view_completion_count.ViewCompletionCountController;
 import interface_adapter.view_completion_count.ViewCompletionCountPresenter;
+import java.awt.BorderLayout;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import javax.swing.JButton;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
-import use_case.DataAccessException;
-import use_case.add_sticker.AddStickerDataAccessInterface;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+
+import org.jetbrains.annotations.NotNull;
 import use_case.add_sticker.AddStickerInteractor;
-import use_case.add_task.AddTaskDataAccessInterface;
+import use_case.add_sticker.AddStickerOutputData;
 import use_case.add_task.AddTaskInteractor;
-import use_case.edit_task.EditTaskDataAccessInterface;
+import use_case.add_task.AddTaskOutputData;
+import use_case.complete_task.CompleteTaskInteractor;
+import use_case.complete_task.CompleteTaskOutputData;
+import use_case.create_board.CreateBoardInteractor;
+import use_case.create_board.CreateBoardOutputData;
 import use_case.edit_task.EditTaskInteractor;
-import use_case.filter_tasks_by_status.FilterTasksDataAccessInterface;
+import use_case.edit_task.EditTaskOutputData;
 import use_case.filter_tasks_by_status.FilterTasksInteractor;
-import use_case.load_dashboard.LoadDashboardDataAccessInterface;
-import use_case.remove_sticker.RemoveStickerDataAccessInterface;
+import use_case.load_dashboard.LoadDashboardInteractor;
+import use_case.login.LoginInteractor;
+import use_case.login.LoginOutputData;
+import use_case.logout.LogoutInteractor;
+import use_case.open_board.OpenBoardInputData;
+import use_case.open_board.OpenBoardInteractor;
+import use_case.open_board.OpenBoardOutputBoundary;
+import use_case.open_board.OpenBoardOutputData;
 import use_case.remove_sticker.RemoveStickerInteractor;
+import use_case.remove_sticker.RemoveStickerOutputData;
 import use_case.search_sticker.SearchStickerDataAccessInterface;
 import use_case.search_sticker.SearchStickerInteractor;
-import use_case.view_completion_count.ViewCompletionCountDataAccessInterface;
+import use_case.signup.SignupInputBoundary;
+import use_case.signup.SignupInputData;
+import use_case.signup.SignupInteractor;
 import use_case.view_completion_count.ViewCompletionCountInteractor;
 import view.BoardView;
 import view.CompletionCountPanel;
+import view.CreateBoardView;
+import view.DashboardView;
 import view.EditTaskView;
 import view.FilterTasksPanel;
+import view.LoginView;
 import view.ShopDialog;
+import view.SignupView;
 import view.StarsShopBar;
 import view.StickerLayer;
 import view.StickerPanel;
 import view.TaskListsPanel;
 import view.ViewManager;
+import data_access.BoardDataAccess;
+import data_access.UserDataAccess;
 
-/**
- * Builds the app: each use case's data access, interactor, presenter, controller and view,
- * all put in one window. Every screen is added to the ViewManager, which switches between
- * them when a presenter changes the ViewManagerModel.
- *
- * <p>For now the app starts on the user's first board. Dashboard navigation, log in and
- * complete task get added here once their pieces are merged.
- */
-public class AppBuilder {
-    private static final int WIDTH = 1100;
-    private static final int HEIGHT = 720;
-    private static final int EDITOR_WIDTH = 520;
-    private static final int EDITOR_HEIGHT = 640;
-
-    private final String username;
-    private final JFrame frame = new JFrame("DoGether");
-
-    // Data access: one object, seen only through the interface each use case asks for.
-    private final FilterTasksDataAccessInterface filterData;
-    private final ViewCompletionCountDataAccessInterface countData;
-    private final AddTaskDataAccessInterface addTaskData;
-    private final EditTaskDataAccessInterface editTaskData;
-    private final AddStickerDataAccessInterface addStickerData;
-    private final RemoveStickerDataAccessInterface removeStickerData;
-    private final LoadDashboardDataAccessInterface boardList;
+/** Firebase-backed application composition root. */
+public final class AppBuilder {
+    /** Board persistence gateway. */
+    private final BoardDataAccess boards;
+    /** Account and session gateway. */
+    private final UserDataAccess users;
+    /** The DAI for searching stickers. */
     private final SearchStickerDataAccessInterface stickerSearch;
-
-    // View models shared between presenters and views.
-    private final ViewManagerModel viewManagerModel = new ViewManagerModel();
-    private final ViewManager viewManager = new ViewManager(viewManagerModel);
-    private final BoardViewModel boardViewModel = new BoardViewModel();
-    private final EditTaskViewModel editTaskViewModel = new EditTaskViewModel();
-    private final SearchStickerViewModel searchViewModel = new SearchStickerViewModel();
-
+    /** Main application window. */
+    private final JFrame frame = new JFrame("DoGether");
+    /** Active view selection model. */
+    private final ViewManagerModel navigation = new ViewManagerModel();
+    /** Container for registered application views. */
+    private final ViewManager views = new ViewManager(navigation);
+    /** Current board presentation state. */
+    private final BoardViewModel boardModel = new BoardViewModel();
+    /** Shared task editor presentation state. */
+    private final EditTaskViewModel editorModel = new EditTaskViewModel();
+    /** Login presentation state. */
+    private final LoginViewModel loginModel = new LoginViewModel();
+    /** Registration presentation state. */
+    private final SignupViewModel signupModel = new SignupViewModel();
+    /** Dashboard presentation state. */
+    private final DashboardViewModel dashboardModel = new DashboardViewModel();
+    /** Board creation presentation state. */
+    private final CreateBoardViewModel createModel = new CreateBoardViewModel();
+    /** Sticker search presentation state. */
+    private final SearchStickerViewModel searchModel = new SearchStickerViewModel();
+    /** Coordinator for board interactions and refreshes. */
+    private BoardInteractionMediator mediator;
+    /** Board screen. */
     private BoardView boardView;
-    private EditTaskView taskEditor;
+    /** Task list panel. */
+    private TaskListsPanel taskLists;
+    /** Shared add and edit task form. */
+    private EditTaskView editor;
+    /** Modal task editor window. */
     private JDialog editorDialog;
+    /** ID of the currently selected board. */
     private String currentBoardId;
+    /** Sticker placement and removal layer. */
+    private StickerLayer stickerLayer;
+    /** Sticker shop window. */
+    private ShopDialog shopDialog;
+    /** Whether the last board reload succeeded. */
+    private boolean reloadSucceeded;
+    /** Controller for loading the dashboard. */
+    private LoadDashboardController dashboardController;
+    /** Controller for ending the current session. */
+    private LogoutController logoutController;
 
     /**
-     * Creates the builder. The board storage can be Firebase or in memory, as long as it
-     * implements every data access interface the board's use cases need.
+     * Creates a Firebase-backed application builder.
      *
-     * @param boards where boards are loaded from and saved to
-     * @param stickerSearch where sticker search results come from
-     * @param username the user the app is opened for (fixed until log in is connected)
-     * @param <T> the board storage class
+     * @param url the configured Firebase database URL
      */
-    public <T extends FilterTasksDataAccessInterface & ViewCompletionCountDataAccessInterface
-            & AddTaskDataAccessInterface & EditTaskDataAccessInterface & AddStickerDataAccessInterface
-            & RemoveStickerDataAccessInterface & LoadDashboardDataAccessInterface> AppBuilder(
-            T boards, SearchStickerDataAccessInterface stickerSearch, String username) {
-        this.filterData = boards;
-        this.countData = boards;
-        this.addTaskData = boards;
-        this.editTaskData = boards;
-        this.addStickerData = boards;
-        this.removeStickerData = boards;
-        this.boardList = boards;
-        this.stickerSearch = stickerSearch;
-        this.username = username;
+    public AppBuilder(String url) {
+        this(new FirebaseBoardDataAccessObject(url.strip()),
+                new FirebaseUserDataAccessObject(url.strip(), new UserFactory()),
+                defaultStickerSearch());
     }
 
     /**
-     * Adds the board screen with everything on it: the progress bar, the filter, the task
-     * lists, the stickers and sticker shop, and the task editor for adding and editing tasks.
+     * Creates an application builder with injected dependencies.
+     *
+     * @param boards the board persistence gateway
+     * @param users the account persistence gateway
+     * @param stickerSearch the sticker search gateway
+     */
+    public AppBuilder(BoardDataAccess boards,
+                      UserDataAccess users,
+                      SearchStickerDataAccessInterface stickerSearch) {
+        this.boards = Objects.requireNonNull(boards);
+        this.users = Objects.requireNonNull(users);
+        this.stickerSearch = Objects.requireNonNull(stickerSearch);
+    }
+
+    /**
+     * Returns the active account username.
+     *
+     * @return the current username, or null when logged out
+     */
+    private String username() {
+        return users.getCurrentUsername();
+    }
+
+    /**
+     * Builds the board screen and its mediator.
      *
      * @return this builder
      */
     public AppBuilder addBoardView() {
-        final StickerLayer stickerLayer = buildStickerLayer();
-        final ShopDialog shop = new ShopDialog(frame, buildStickerPanel(), stickerLayer);
-        editorDialog = buildTaskEditor();
-
-        boardView = new BoardView(boardViewModel, new StarsShopBar(shop),
-                new CompletionCountPanel(boardViewModel, new ViewCompletionCountController(
-                        new ViewCompletionCountInteractor(countData,
-                                new ViewCompletionCountPresenter(boardViewModel)))),
-                new FilterTasksPanel(boardViewModel, new FilterTasksController(
-                        new FilterTasksInteractor(new FilterTasksPresenter(boardViewModel), filterData))),
-                new TaskListsPanel(boardViewModel), stickerLayer,
-                () -> openTaskEditor(null));
-        boardView.setCurrentUsername(username);
-        boardView.setTaskClickListener(this::openTaskEditor);
-
-        // When the task editor saves, its presenter switches back to the board:
-        // close the editor and reload the board so the change shows. Only while the
-        // editor is open, so opening the board itself doesn't load it twice.
-        viewManagerModel.addPropertyChangeListener(event -> {
-            if (BoardView.VIEW_NAME.equals(viewManagerModel.getActiveViewName()) && editorDialog.isVisible()) {
-                editorDialog.setVisible(false);
-                reloadBoard();
-            }
-        });
-
-        viewManager.addView(boardView, BoardView.VIEW_NAME);
+        buildBoard();
         return this;
     }
 
     /**
-     * Opens the user's first board and puts every added screen in the window.
+     * Builds account and dashboard screens.
      *
-     * @return the window, ready to show
-     * @throws IllegalStateException if no screen was added
+     * @return this builder
+     */
+    public AppBuilder addAccountViews() {
+        buildAccountViews();
+        return this;
+    }
+
+    /**
+     * Assembles the application window and selects the login screen.
+     *
+     * @return the assembled application window
      */
     public JFrame build() {
-        if (boardView == null) {
-            throw new IllegalStateException("Add a screen before building the app.");
+        if (boardView == null || dashboardController == null) {
+            throw new IllegalStateException("Add board and account views before building.");
         }
-        openFirstBoard();
+        frame.setContentPane(views.getViews());
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setContentPane(viewManager.getViews());
-        frame.setSize(WIDTH, HEIGHT);
+        frame.setSize(1200, 800);
         frame.setLocationRelativeTo(null);
+        show(LoginViewModel.VIEW_NAME);
         return frame;
     }
 
     /**
-     * Loads the user's boards and shows the first one, or an error if there are none
-     * or they can't be loaded.
+     * Selects a registered view.
+     *
+     * @param name the view name
      */
-    void openFirstBoard() {
-        final List<Board> boards;
-        try {
-            boards = boardList.getBoardsForUser(username);
-        } catch (DataAccessException ex) {
-            showError("Couldn't load your boards. Try again.");
-            return;
-        }
-        if (boards.isEmpty()) {
-            showError("You don't have any boards yet.");
-            return;
-        }
-        currentBoardId = boards.get(0).getId();
-        reloadBoard();
-        viewManagerModel.setActiveViewName(BoardView.VIEW_NAME);
-        viewManagerModel.firePropertyChanged();
+    private void show(String name) {
+        navigation.setActiveViewName(name);
+        navigation.firePropertyChanged();
     }
 
     /**
-     * Opens the task editor. With no task id it starts blank ("Add Task"); with a task id
-     * it loads that task, which puts the editor in "Edit Task" mode.
-     *
-     * @param taskId the task to edit, or null to add a new task
+     * Wires account controllers and registers account screens.
      */
-    void openTaskEditor(String taskId) {
-        final EditTaskState state = new EditTaskState();
-        Task task = null;
-        if (taskId != null && currentBoardId != null) {
+    private void buildAccountViews() {
+        dashboardController = new LoadDashboardController(new LoadDashboardInteractor(boards,
+                new LoadDashboardPresenter(dashboardModel, navigation)));
+        logoutController = new LogoutController(new LogoutInteractor(users,
+                new LogoutPresenter(dashboardModel, loginModel, navigation)));
+        buildLoginView();
+        buildSignupView();
+        final CreateBoardView createView = buildCreateBoardView();
+        buildDashboardView(createView);
+    }
+
+    /**
+     * Connects login and loads the dashboard after authentication.
+     */
+    private void buildLoginView() {
+        LoginPresenter loginPresenter = new LoginPresenter(loginModel, dashboardModel, navigation) {
+            /** {@inheritDoc} */
+            @Override
+            public void prepareSuccessView(LoginOutputData out) {
+                loginModel.getState().setError("");
+                super.prepareSuccessView(out);
+                loadDashboard();
+            }
+        };
+        LoginInteractor login = new LoginInteractor(users, loginPresenter);
+        LoginView loginView = new LoginView(loginModel);
+        loginView.setLoginController(new LoginController(input -> {
             try {
-                task = filterData.getBoard(currentBoardId).getTask(taskId);
-            } catch (DataAccessException ex) {
-                showError("Couldn't load the task. Try again.");
+                login.execute(input);
+            } catch (RuntimeException ex) {
+                loginPresenter.prepareFailView("Login failed: " + ex.getMessage());
+            }
+        }));
+        loginView.setGoToSignup(() -> show(SignupViewModel.VIEW_NAME));
+        views.addView(loginView, loginView.getViewName());
+
+    }
+
+    /**
+     * Connects account registration and login navigation.
+     */
+    private void buildSignupView() {
+        SignupPresenter signupPresenter = new SignupPresenter(signupModel, loginModel, navigation);
+        SignupInteractor signup = new SignupInteractor(users, signupPresenter, new UserFactory());
+        SignupView signupView = new SignupView(signupModel);
+        signupView.setSignupController(new SignupController(new SignupInputBoundary() {
+            /** {@inheritDoc} */
+            @Override
+            public void execute(SignupInputData input) {
+                try {
+                    signup.execute(input);
+                } catch (RuntimeException ex) {
+                    signupPresenter.prepareFailView("Signup failed: " + ex.getMessage());
+                }
+            }
+            /** {@inheritDoc} */
+            @Override
+            public void switchToLoginView() {
+                signup.switchToLoginView();
+            }
+        }));
+        views.addView(signupView, signupView.getViewName());
+
+    }
+
+    /**
+     * Connects board creation and opens newly created boards.
+     *
+     * @return the board creation view
+     */
+    private CreateBoardView buildCreateBoardView() {
+        CreateBoardPresenter createPresenter = new CreateBoardPresenter(createModel, boardModel, navigation) {
+            /** {@inheritDoc} */
+            @Override
+            public void prepareSuccessView(CreateBoardOutputData out) {
+                createModel.setState(new CreateBoardState());
+                createModel.firePropertyChanged();
+                openBoard(out.getBoardId());
+            }
+        };
+        CreateBoardInteractor create = new CreateBoardInteractor(
+                boards,
+                createPresenter,
+                new BoardFactory());
+        CreateBoardView createView = new CreateBoardView(createModel, new CreateBoardController(input -> {
+            try {
+                create.execute(input);
+            } catch (RuntimeException ex) {
+                createPresenter.prepareFailView("Board creation failed: " + ex.getMessage());
+            }
+        }));
+        views.addView(wrap(createView, "Back to dashboard", this::loadDashboard), CreateBoardViewModel.VIEW_NAME);
+        return createView;
+    }
+
+    /**
+     * Registers dashboard navigation and logout.
+     *
+     * @param createView the board creation view
+     */
+    private void buildDashboardView(CreateBoardView createView) {
+        DashboardView dashboard = new DashboardView(dashboardModel, dashboardController);
+        dashboard.setNavigation(() -> {
+            createView.setCurrentUsername(username());
+            show(CreateBoardViewModel.VIEW_NAME);
+        }, this::openBoard);
+        views.addView(wrap(dashboard, "Log out", this::logout), DashboardViewModel.VIEW_NAME);
+    }
+
+    /**
+     * Wraps a view with a navigation button.
+     *
+     * @param component the content to display
+     * @param label the button label
+     * @param action the navigation action
+     * @return the containing panel
+     */
+    private JPanel wrap(JComponent component, String label, Runnable action) {
+        JPanel panel = new JPanel(new BorderLayout());
+        JButton button = new JButton(label);
+        button.addActionListener(e -> action.run());
+        JPanel bar = new JPanel();
+        bar.add(button);
+        panel.add(bar, BorderLayout.NORTH);
+        panel.add(component, BorderLayout.CENTER);
+        return panel;
+    }
+
+    /**
+     * Clears board and editor state before logging out.
+     */
+    private void logout() {
+        leaveBoard();
+        dashboardModel.setState(new DashboardState());
+        boardModel.setState(new BoardState());
+        editReset();
+        boardModel.firePropertyChanged();
+        logoutController.execute();
+    }
+
+    /**
+     * Loads the dashboard for the authenticated user.
+     */
+    private void loadDashboard() {
+        if (username() == null) {
+            show(LoginViewModel.VIEW_NAME);
+            return;
+        }
+        leaveBoard();
+        dashboardModel.getState().setUsername(username());
+        dashboardController.execute(username());
+    }
+
+    /**
+     * Clears the active board and pending sticker placement.
+     */
+    private void leaveBoard() {
+        currentBoardId = null;
+        if (shopDialog != null) {
+            shopDialog.setVisible(false);
+        }
+        if (stickerLayer != null) {
+            stickerLayer.resetPendingPlacement();
+        }
+    }
+
+    /**
+     * Requests a board reload and restores the previous selection on failure.
+     *
+     * @param id the selected board ID
+     */
+    private void openBoard(String id) {
+        if (username() == null) {
+            return;
+        }
+        String previous = currentBoardId;
+        currentBoardId = id;
+        mediator.mutationSucceeded();
+        if (reloadSucceeded) {
+            show(BoardView.VIEW_NAME);
+        } else {
+            currentBoardId = previous;
+        }
+    }
+
+    /**
+     * Assembles the board, task editor, sticker shop and mediator.
+     */
+    private void buildBoard() {
+        final CompleteTaskController complete = buildCompleteTaskController();
+        buildTaskEditor();
+        buildStickerShop();
+        buildBoardScreen(complete);
+    }
+
+    /**
+     * Wires task completion to refresh the board after success.
+     *
+     * @return the completion controller
+     */
+    private CompleteTaskController buildCompleteTaskController() {
+        return new CompleteTaskController(new CompleteTaskInteractor(boards,
+                new CompleteTaskPresenter(boardModel) {
+                    /** {@inheritDoc} */
+                    @Override
+                    public void prepareSuccessView(CompleteTaskOutputData out) {
+                        super.prepareSuccessView(out);
+                        mediator.mutationSucceeded();
+                    }
+                }));
+    }
+
+    /**
+     * Connects add and edit task use cases to the shared editor.
+     */
+    private void buildTaskEditor() {
+        AddTaskController add = new AddTaskController(new AddTaskInteractor(boards,
+                new AddTaskPresenter(editorModel, boardModel, navigation) {
+                    /** {@inheritDoc} */
+                    @Override
+                    public void prepareSuccessView(AddTaskOutputData out) {
+                        editReset();
+                        mediator.editorSaved();
+                    }
+                }, new TaskFactory()));
+        EditTaskController edit = new EditTaskController(new EditTaskInteractor(boards,
+                new EditTaskPresenter(editorModel, boardModel, navigation) {
+                    /** {@inheritDoc} */
+                    @Override
+                    public void prepareSuccessView(EditTaskOutputData out) {
+                        editReset();
+                        mediator.editorSaved();
+                    }
+                }));
+        editor = new EditTaskView(editorModel, add, edit);
+        editorDialog = new JDialog(frame, "Task", true);
+        editorDialog.setContentPane(editor);
+        editorDialog.setSize(540, 680);
+
+    }
+
+    /**
+     * Connects sticker search, placement and removal.
+     */
+    private void buildStickerShop() {
+        StickerLayer layer = getStickerLayer();
+        stickerLayer = layer;
+        layer.setRemoveStickerController(new RemoveStickerController(new RemoveStickerInteractor(boards,
+                new RemoveStickerPresenter(boardModel) {
+                    /** {@inheritDoc} */
+                    @Override
+                    public void prepareSuccessView(RemoveStickerOutputData out) {
+                        SwingUtilities.invokeLater(() -> {
+                            if (Objects.equals(currentBoardId, out.getBoardId())) {
+                                mediator.mutationSucceeded();
+                            }
+                        });
+                    }
+                    /** {@inheritDoc} */
+                    @Override
+                    public void prepareFailView(String error) {
+                        SwingUtilities.invokeLater(() -> {
+                            if (currentBoardId != null) {
+                                showError(error);
+                            }
+                        });
+                    }
+                })));
+        shopDialog = new ShopDialog(frame, new StickerPanel(searchModel,
+                new SearchStickerController(new SearchStickerInteractor(stickerSearch,
+                        new SearchStickerPresenter(searchModel)))), layer);
+    }
+
+    @NotNull
+    private StickerLayer getStickerLayer() {
+        AddStickerController addSticker = new AddStickerController(new AddStickerInteractor(boards,
+                new AddStickerPresenter(boardModel) {
+                    /** {@inheritDoc} */
+                    @Override
+                    public void prepareSuccessView(AddStickerOutputData out) {
+                        SwingUtilities.invokeLater(() -> {
+                            if (Objects.equals(currentBoardId, out.getBoardId())) {
+                                mediator.mutationSucceeded();
+                            }
+                        });
+                    }
+                    /** {@inheritDoc} */
+                    @Override
+                    public void prepareFailView(String error) {
+                        SwingUtilities.invokeLater(() -> {
+                            if (currentBoardId != null) {
+                                showError(error);
+                            }
+                        });
+                    }
+                }, new PlacedStickerFactory()));
+        return new StickerLayer(boardModel, addSticker, this::username);
+    }
+
+    /**
+     * Registers the board screen and connects mediator callbacks.
+     *
+     * @param complete the task completion controller
+     */
+    private void buildBoardScreen(CompleteTaskController complete) {
+        taskLists = new TaskListsPanel(boardModel);
+        boardView = new BoardView(boardModel, new StarsShopBar(shopDialog),
+                new CompletionCountPanel(boardModel, new ViewCompletionCountController(
+                        new ViewCompletionCountInteractor(boards,
+                                new ViewCompletionCountPresenter(boardModel)))),
+                new FilterTasksPanel(boardModel, new FilterTasksController(new FilterTasksInteractor(
+                        new FilterTasksPresenter(boardModel), boards))), taskLists, stickerLayer,
+                () -> mediator.addTaskRequested());
+        mediator = new BoardInteractionMediator(this::openEditor,
+                id -> complete.execute(username(), currentBoardId, id),
+                () -> editorDialog.setVisible(false), this::reloadBoard,
+                () -> {
+                    if (reloadSucceeded) {
+                        boardView.refresh();
+                    }
+                });
+        boardView.setTaskClickListener(mediator::editTaskRequested);
+        taskLists.setTaskCompleteListener(mediator::completeTaskRequested);
+        JPanel root = wrap(boardView, "Back to dashboard", this::loadDashboard);
+        views.addView(root, BoardView.VIEW_NAME);
+    }
+
+    /**
+     * Resets the shared task editor state.
+     */
+    private void editReset() {
+        editorModel.setState(new EditTaskState());
+        editorModel.firePropertyChanged();
+    }
+
+    /**
+     * Loads a single board snapshot and authorizes access before rendering.
+     */
+    private void reloadBoard() {
+        reloadSucceeded = false;
+        if (currentBoardId == null || username() == null) {
+            return;
+        }
+        // Capture one board snapshot for both the Open Board authorization and full rendering.
+        final Board snapshot;
+        try {
+            snapshot = boards.getBoard(currentBoardId);
+        } catch (RuntimeException ex) {
+            showError("Unable to reload board.");
+            return;
+        }
+        new OpenBoardInteractor(id -> snapshot, new OpenBoardOutputBoundary() {
+            /** {@inheritDoc} */
+            @Override
+            public void prepareSuccessView(OpenBoardOutputData out) {
+                boardView.setCurrentUsername(username());
+                Set<String> completed = new HashSet<>();
+                for (Task task : snapshot.getTasks()) {
+                    if (task.isCompletedBy(username())) {
+                        completed.add(task.getId());
+                    }
+                }
+                if (!Objects.equals(boardModel.getState().getBoardId(), snapshot.getId())) {
+                    boardModel.setState(new BoardState());
+                }
+                BoardLoader.openBoard(snapshot, boardModel);
+                taskLists.setPersonalCompletion(username(), completed);
+                editor.setEditorContext(username(), snapshot.getId(), snapshot.getMembers().keySet());
+                reloadSucceeded = true;
+            }
+            /** {@inheritDoc} */
+            @Override
+            public void prepareFailView(String error) {
+                showError(error);
+            }
+        }).execute(new OpenBoardInputData(username(), currentBoardId));
+    }
+
+    /**
+     * Opens the task editor after checking board editing permissions.
+     *
+     * @param taskId the existing task ID, or null to add a task
+     */
+    private void openEditor(String taskId) {
+        try {
+            Board board = boards.getBoard(currentBoardId);
+            if (board == null) {
+                showError("Board no longer exists.");
                 return;
             }
+
+            Task task = taskId == null ? null : board.getTask(taskId);
+            if (taskId != null && task == null) {
+                showError("Task no longer exists.");
+                return;
+            }
+            EditTaskState state = new EditTaskState();
+            if (task != null) {
+                state.setTaskId(task.getId());
+                state.setName(task.getName());
+                state.setDescription(task.getDescription());
+                state.setDeadline(task.getDeadline());
+                state.setColour(task.getColour());
+                state.setAssignees(new ArrayList<>(task.getAssignees()));
+                state.setStatus(task.getStatus());
+            }
+            editor.setEditorContext(username(), board.getId(), board.getMembers().keySet());
+            editorModel.setState(state);
+            editorModel.firePropertyChanged();
+            editorDialog.setTitle(task == null ? "Add task" : "Edit task");
+            editorDialog.setLocationRelativeTo(frame);
+            editorDialog.setVisible(true);
+        } catch (RuntimeException ex) {
+            showError("Unable to open task editor.");
         }
-        if (task == null) {
-            editorDialog.setTitle("Add a task");
-        } else {
-            state.setTaskId(task.getId());
-            state.setName(task.getName());
-            state.setDescription(task.getDescription());
-            state.setDeadline(task.getDeadline());
-            state.setColour(task.getColour());
-            state.setAssignees(new ArrayList<>(task.getAssignees()));
-            state.setStatus(task.getStatus());
-            editorDialog.setTitle("Edit task");
+    }
+
+    /**
+     * Publishes a board error and displays it outside the board screen.
+     *
+     * @param error the error message
+     */
+    private void showError(String error) {
+        boardModel.setError(error);
+        boardModel.firePropertyChanged();
+        if (!BoardView.VIEW_NAME.equals(views.getCurrentViewName())) {
+            JOptionPane.showMessageDialog(frame, error);
         }
-        editTaskViewModel.setState(state);
-        editTaskViewModel.firePropertyChanged();
-        editorDialog.setVisible(true);
     }
 
-    BoardViewModel getBoardViewModel() {
-        return boardViewModel;
+    /**
+     * Combines and caches sticker search providers.
+     *
+     * @return the configured sticker search gateway
+     */
+    private static SearchStickerDataAccessInterface defaultStickerSearch() {
+        return new CachingStickerDataAccessObject(
+                new CombinedStickerDataAccessObject(List.of(
+                        new PixabayStickerDataAccessObject(System.getenv("PIXABAY_API_KEY")),
+                        new GiphyStickerDataAccessObject(System.getenv("GIPHY_API_KEY")))));
     }
 
-    EditTaskViewModel getEditTaskViewModel() {
-        return editTaskViewModel;
-    }
-
-    ViewManager getViewManager() {
-        return viewManager;
-    }
-
-    JDialog getEditorDialog() {
-        return editorDialog;
-    }
-
-    private void reloadBoard() {
-        if (currentBoardId == null) {
-            return;
-        }
-        final Board board;
-        try {
-            board = filterData.getBoard(currentBoardId);
-        } catch (DataAccessException ex) {
-            showError("Couldn't load the board. Try again.");
-            return;
-        }
-        if (board == null) {
-            showError("Board not found.");
-            return;
-        }
-        BoardLoader.openBoard(board, boardViewModel);
-        taskEditor.setEditorContext(username, board.getId(), board.getMembers().keySet());
-        boardView.refresh();
-    }
-
-    private void showError(String message) {
-        boardViewModel.setError(message);
-        boardViewModel.firePropertyChanged();
-    }
-
-    private StickerLayer buildStickerLayer() {
-        final StickerLayer stickerLayer = new StickerLayer(boardViewModel, new AddStickerController(
-                new AddStickerInteractor(addStickerData, new AddStickerPresenter(boardViewModel),
-                        new PlacedStickerFactory())), () -> username);
-        stickerLayer.setRemoveStickerController(new RemoveStickerController(
-                new RemoveStickerInteractor(removeStickerData, new RemoveStickerPresenter(boardViewModel))));
-        return stickerLayer;
-    }
-
-    private StickerPanel buildStickerPanel() {
-        return new StickerPanel(searchViewModel, new SearchStickerController(
-                new SearchStickerInteractor(stickerSearch, new SearchStickerPresenter(searchViewModel))));
-    }
-
-    private JDialog buildTaskEditor() {
-        taskEditor = new EditTaskView(editTaskViewModel,
-                new AddTaskController(new AddTaskInteractor(addTaskData,
-                        new AddTaskPresenter(editTaskViewModel, boardViewModel, viewManagerModel),
-                        new TaskFactory())),
-                new EditTaskController(new EditTaskInteractor(editTaskData,
-                        new EditTaskPresenter(editTaskViewModel, boardViewModel, viewManagerModel))));
-        final JDialog dialog = new JDialog(frame, "Add a task", true);
-        dialog.setContentPane(taskEditor);
-        dialog.setSize(EDITOR_WIDTH, EDITOR_HEIGHT);
-        dialog.setLocationRelativeTo(frame);
-        return dialog;
-    }
 }
