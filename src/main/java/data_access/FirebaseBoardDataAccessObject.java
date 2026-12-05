@@ -21,6 +21,9 @@ import use_case.view_completion_count.ViewCompletionCountDataAccessInterface;
 import use_case.load_dashboard.LoadDashboardDataAccessInterface;
 import java.util.ArrayList;
 import java.util.List;
+import entity.Invitation;
+import java.nio.charset.StandardCharsets;
+import use_case.create_board.CreateBoardDataAccessInterface;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -43,7 +46,7 @@ public class FirebaseBoardDataAccessObject implements AddStickerDataAccessInterf
         EditTaskDataAccessInterface, AddTaskDataAccessInterface,
         RemoveStickerDataAccessInterface,
         LoadDashboardDataAccessInterface, CompleteTaskDataAccessInterface,
-        OpenBoardDataAccessInterface {
+        OpenBoardDataAccessInterface, CreateBoardDataAccessInterface {
     private static final MediaType JSON = MediaType.get("application/json");
     private static final String STORED_IMAGE_PREFIX = "pixabay-";
 
@@ -142,6 +145,82 @@ public class FirebaseBoardDataAccessObject implements AddStickerDataAccessInterf
         } catch (IOException ex) {
             throw new DataAccessException("Couldn't save board " + board.getId(), ex);
         }
+    }
+
+    /**
+     * Checks whether the specified username exists in Firebase.
+     *
+     * @param username the username to look up
+     * @return whether the user exists
+     * @throws DataAccessException if the lookup fails
+     */
+    @Override
+    public boolean userExists(String username) {
+        final String key = encodeUsername(username);
+
+        final Request request = new Request.Builder()
+                .url(dbUrl + "/users/" + key + ".json")
+                .get()
+                .build();
+
+        try (Response response = client.newCall(request).execute()) {
+            if (!response.isSuccessful() || response.body() == null) {
+                throw new DataAccessException(
+                        "Firebase returned " + response.code());
+            }
+
+            return !"null".equals(response.body().string().trim());
+        } catch (IOException exception) {
+            throw new DataAccessException(
+                    "Couldn't look up user " + username, exception);
+        }
+    }
+
+    /**
+     * Persists a board invitation in Firebase.
+     *
+     * @param invitation the invitation to save
+     * @throws DataAccessException if the invitation cannot be saved
+     */
+    @Override
+    public void saveInvitation(Invitation invitation) {
+        final String key = encodeUsername(invitation.getInviteeUsername());
+
+        try {
+            final JSONObject json = new JSONObject();
+            json.put("boardId", invitation.getBoardId());
+            json.put("inviteeUsername", invitation.getInviteeUsername());
+            json.put("permission", invitation.getPermission().name());
+
+            final String url = dbUrl + "/invitations/"
+                    + invitation.getBoardId() + "/" + key + ".json";
+
+            final Request request = new Request.Builder()
+                    .url(url)
+                    .put(RequestBody.create(json.toString(), JSON))
+                    .build();
+
+            try (Response response = client.newCall(request).execute()) {
+                if (!response.isSuccessful()) {
+                    throw new DataAccessException(
+                            "Invitation save failed: " + response.code());
+                }
+            }
+        } catch (IOException | JSONException exception) {
+            throw new DataAccessException(
+                    "Couldn't save invitation.", exception);
+        }
+    }
+
+    /**
+     * Encodes a username into a Firebase-compatible database key.
+     *
+     * @param username the username to encode
+     * @return the encoded username
+     */
+    private static String encodeUsername(String username) {
+        return Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(username.getBytes(StandardCharsets.UTF_8));
     }
 
     private String boardUrl(String boardId) {

@@ -317,7 +317,9 @@ public final class AppBuilder {
             }
         };
         CreateBoardInteractor create = new CreateBoardInteractor(
-                new CreationStorage(), createPresenter, new BoardFactory());
+                boards,
+                createPresenter,
+                new BoardFactory());
         CreateBoardView createView = new CreateBoardView(createModel, new CreateBoardController(input -> {
             try {
                 create.execute(input);
@@ -616,10 +618,11 @@ public final class AppBuilder {
     private void openEditor(String taskId) {
         try {
             Board board = boards.getBoard(currentBoardId);
-            if (board == null || !board.canEdit(username())) {
-                showError("You cannot edit this board.");
+            if (board == null) {
+                showError("Board no longer exists.");
                 return;
             }
+
             Task task = taskId == null ? null : board.getTask(taskId);
             if (taskId != null && task == null) {
                 showError("Task no longer exists.");
@@ -670,66 +673,4 @@ public final class AppBuilder {
                 new GiphyStickerDataAccessObject(System.getenv("GIPHY_API_KEY")))));
     }
 
-    /** Bridges the existing Create Board port to Firebase without altering the shared DAO. */
-    private final class CreationStorage implements CreateBoardDataAccessInterface {
-        /** HTTP client for invitation persistence. */
-        private final HttpClient client = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(10)).build();
-        /** {@inheritDoc} */
-        @Override
-        public boolean userExists(String name) {
-            return users.existsByUsername(name);
-        }
-        /** {@inheritDoc} */
-        @Override
-        public void saveBoard(Board board) {
-            boards.saveBoard(board);
-        }
-        /** {@inheritDoc} */
-        @Override
-        public void saveInvitation(Invitation invitation) {
-            String key = Base64.getUrlEncoder().withoutPadding().encodeToString(
-                    invitation.getInviteeUsername().getBytes(StandardCharsets.UTF_8));
-            String body = "{\"boardId\":" + quote(invitation.getBoardId()) + ",\"inviteeUsername\":"
-                    + quote(invitation.getInviteeUsername()) + ",\"permission\":"
-                    + quote(invitation.getPermission().name()) + "}";
-            String baseUrl = dbUrl.strip().replaceAll("(?U)[\\s/]+$", "");
-            HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + "/invitations/"
-                    + invitation.getBoardId() + "/" + key + ".json"))
-                    .timeout(Duration.ofSeconds(15)).header("Content-Type", "application/json")
-                    .PUT(HttpRequest.BodyPublishers.ofString(body)).build();
-            try {
-                int status = client.send(request, HttpResponse.BodyHandlers.discarding())
-                        .statusCode();
-                if (status < 200 || status >= 300) {
-                    throw new DataAccessException("Invitation save failed: " + status);
-                }
-            } catch (InterruptedException ex) {
-                Thread.currentThread().interrupt();
-                throw new DataAccessException("Invitation save interrupted", ex);
-            } catch (java.io.IOException ex) {
-                throw new DataAccessException("Invitation save failed", ex);
-            }
-        }
-    }
-
-    /**
-     * Escapes a string as a JSON string literal.
-     *
-     * @param value the string to escape
-     * @return the quoted JSON string
-     */
-    private static String quote(String value) {
-        StringBuilder result = new StringBuilder("\"");
-        for (char c : value.toCharArray()) {
-            if (c == '"' || c == '\\') {
-                result.append('\\').append(c);
-            } else if (c < 32) {
-                result.append(String.format("\\u%04x", (int) c));
-            } else {
-                result.append(c);
-            }
-        }
-        return result.append('"').toString();
-    }
 }
