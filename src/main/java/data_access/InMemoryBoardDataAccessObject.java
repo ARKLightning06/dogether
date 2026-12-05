@@ -8,30 +8,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import use_case.add_sticker.AddStickerDataAccessInterface;
-import use_case.add_task.AddTaskDataAccessInterface;
-import use_case.complete_task.CompleteTaskDataAccessInterface;
-import use_case.edit_task.EditTaskDataAccessInterface;
-import use_case.create_board.CreateBoardDataAccessInterface;
-import use_case.filter_tasks_by_status.FilterTasksDataAccessInterface;
-import use_case.remove_sticker.RemoveStickerDataAccessInterface;
-import use_case.view_completion_count.ViewCompletionCountDataAccessInterface;
-import use_case.load_dashboard.LoadDashboardDataAccessInterface;
-
-import java.util.HashMap;
-import java.util.Map;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Keeps boards in memory. Used for tests and for running the app without Firebase.
  */
-public class InMemoryBoardDataAccessObject implements AddStickerDataAccessInterface,
-        FilterTasksDataAccessInterface, ViewCompletionCountDataAccessInterface,
-        EditTaskDataAccessInterface, AddTaskDataAccessInterface,
-        RemoveStickerDataAccessInterface,
-        CreateBoardDataAccessInterface, LoadDashboardDataAccessInterface,
-        CompleteTaskDataAccessInterface {
+public class InMemoryBoardDataAccessObject implements BoardDataAccess {
     private final Map<String, Board> boards = new HashMap<>();
     private final Set<String> users = new HashSet<>();
     private final List<Invitation> invitations = new ArrayList<>();

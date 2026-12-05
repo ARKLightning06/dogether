@@ -1,6 +1,7 @@
 package data_access;
 
 import entity.Board;
+import entity.Invitation;
 import entity.PlacedSticker;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
@@ -10,24 +11,13 @@ import okhttp3.Response;
 import org.json.JSONException;
 import org.json.JSONObject;
 import use_case.DataAccessException;
-import use_case.add_sticker.AddStickerDataAccessInterface;
-import use_case.add_task.AddTaskDataAccessInterface;
-import use_case.complete_task.CompleteTaskDataAccessInterface;
-import use_case.edit_task.EditTaskDataAccessInterface;
-import use_case.filter_tasks_by_status.FilterTasksDataAccessInterface;
-import use_case.open_board.OpenBoardDataAccessInterface;
-import use_case.remove_sticker.RemoveStickerDataAccessInterface;
-import use_case.view_completion_count.ViewCompletionCountDataAccessInterface;
-import use_case.load_dashboard.LoadDashboardDataAccessInterface;
 import java.util.ArrayList;
 import java.util.List;
-import entity.Invitation;
-import java.nio.charset.StandardCharsets;
-import use_case.create_board.CreateBoardDataAccessInterface;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Base64;
@@ -41,12 +31,7 @@ import java.util.Map;
  * <p>Pixabay doesn't allow its image links to be used permanently, so for Pixabay stickers
  * the image itself is saved in the database. GIPHY stickers keep their GIPHY link.
  */
-public class FirebaseBoardDataAccessObject implements AddStickerDataAccessInterface,
-        FilterTasksDataAccessInterface, ViewCompletionCountDataAccessInterface,
-        EditTaskDataAccessInterface, AddTaskDataAccessInterface,
-        RemoveStickerDataAccessInterface,
-        LoadDashboardDataAccessInterface, CompleteTaskDataAccessInterface,
-        OpenBoardDataAccessInterface, CreateBoardDataAccessInterface {
+public class FirebaseBoardDataAccessObject implements BoardDataAccess {
     private static final MediaType JSON = MediaType.get("application/json");
     private static final String STORED_IMAGE_PREFIX = "pixabay-";
 
@@ -147,82 +132,6 @@ public class FirebaseBoardDataAccessObject implements AddStickerDataAccessInterf
         }
     }
 
-    /**
-     * Checks whether the specified username exists in Firebase.
-     *
-     * @param username the username to look up
-     * @return whether the user exists
-     * @throws DataAccessException if the lookup fails
-     */
-    @Override
-    public boolean userExists(String username) {
-        final String key = encodeUsername(username);
-
-        final Request request = new Request.Builder()
-                .url(dbUrl + "/users/" + key + ".json")
-                .get()
-                .build();
-
-        try (Response response = client.newCall(request).execute()) {
-            if (!response.isSuccessful() || response.body() == null) {
-                throw new DataAccessException(
-                        "Firebase returned " + response.code());
-            }
-
-            return !"null".equals(response.body().string().trim());
-        } catch (IOException exception) {
-            throw new DataAccessException(
-                    "Couldn't look up user " + username, exception);
-        }
-    }
-
-    /**
-     * Persists a board invitation in Firebase.
-     *
-     * @param invitation the invitation to save
-     * @throws DataAccessException if the invitation cannot be saved
-     */
-    @Override
-    public void saveInvitation(Invitation invitation) {
-        final String key = encodeUsername(invitation.getInviteeUsername());
-
-        try {
-            final JSONObject json = new JSONObject();
-            json.put("boardId", invitation.getBoardId());
-            json.put("inviteeUsername", invitation.getInviteeUsername());
-            json.put("permission", invitation.getPermission().name());
-
-            final String url = dbUrl + "/invitations/"
-                    + invitation.getBoardId() + "/" + key + ".json";
-
-            final Request request = new Request.Builder()
-                    .url(url)
-                    .put(RequestBody.create(json.toString(), JSON))
-                    .build();
-
-            try (Response response = client.newCall(request).execute()) {
-                if (!response.isSuccessful()) {
-                    throw new DataAccessException(
-                            "Invitation save failed: " + response.code());
-                }
-            }
-        } catch (IOException | JSONException exception) {
-            throw new DataAccessException(
-                    "Couldn't save invitation.", exception);
-        }
-    }
-
-    /**
-     * Encodes a username into a Firebase-compatible database key.
-     *
-     * @param username the username to encode
-     * @return the encoded username
-     */
-    private static String encodeUsername(String username) {
-        return Base64.getUrlEncoder().withoutPadding()
-                .encodeToString(username.getBytes(StandardCharsets.UTF_8));
-    }
-
     private String boardUrl(String boardId) {
         return dbUrl + "/boards/" + boardId + ".json";
     }
@@ -245,5 +154,62 @@ public class FirebaseBoardDataAccessObject implements AddStickerDataAccessInterf
         } catch (IOException | IllegalArgumentException ex) {
             return "";
         }
+    }
+
+    /**
+     * Checks whether the account exists in the same Firebase database.
+     * @param username the account to look up
+     * @return whether the account exists
+     */
+    @Override
+    public boolean userExists(String username) {
+        if (username == null) {
+            return false;
+        }
+        final Request request = new Request.Builder()
+                .url(dbUrl + "/users/" + usernameKey(username) + ".json").get().build();
+        try (Response response = client.newCall(request).execute()) {
+            if (!response.isSuccessful() || response.body() == null) {
+                throw new DataAccessException("Firebase returned " + response.code());
+            }
+            return !"null".equals(response.body().string().trim());
+        } catch (IOException exception) {
+            throw new DataAccessException("Couldn't check user " + username, exception);
+        }
+    }
+
+    /**
+     * Saves an invitation under its board and encoded invitee username.
+     * @param invitation the invitation to persist
+     */
+    @Override
+    public void saveInvitation(Invitation invitation) {
+        final String key = usernameKey(invitation.getInviteeUsername());
+        final String url = dbUrl + "/invitations/" + invitation.getBoardId() + "/" + key + ".json";
+        try {
+            final JSONObject body = new JSONObject();
+            body.put("boardId", invitation.getBoardId());
+            body.put("inviteeUsername", invitation.getInviteeUsername());
+            body.put("permission", invitation.getPermission().name());
+            final Request request = new Request.Builder().url(url)
+                    .put(RequestBody.create(body.toString(), JSON)).build();
+            try (Response response = client.newCall(request).execute()) {
+                if (!response.isSuccessful()) {
+                    throw new DataAccessException("Invitation save failed: " + response.code());
+                }
+            }
+        } catch (IOException | JSONException exception) {
+            throw new DataAccessException("Invitation save failed", exception);
+        }
+    }
+
+    /**
+     * Encodes usernames using the same scheme as the account DAO.
+     * @param username the username to encode
+     * @return the Firebase-safe key
+     */
+    private static String usernameKey(String username) {
+        return Base64.getUrlEncoder().withoutPadding()
+                .encodeToString(username.getBytes(StandardCharsets.UTF_8));
     }
 }
