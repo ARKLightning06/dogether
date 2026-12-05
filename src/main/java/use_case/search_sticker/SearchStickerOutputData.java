@@ -1,7 +1,7 @@
 package use_case.search_sticker;
 
 import java.util.List;
-
+/** The stickers found for a search: their ids, titles and image addresses. */
 public class SearchStickerOutputData {
     private final String query;
     private final List<String> stickerIds;
@@ -13,7 +13,13 @@ public class SearchStickerOutputData {
         this.imageUrls = List.copyOf(imageUrls);
     }
 
-    public String getQuery() { return query; }
-    public List<String> getStickerIds() { return stickerIds; }
-    public List<String> getImageUrls() { return imageUrls; }
+    public String getQuery() {
+        return query;
+    }
+    public List<String> getStickerIds() {
+        return stickerIds;
+    }
+    public List<String> getImageUrls() {
+        return imageUrls;
+    }
 }
