@@ -1,5 +1,5 @@
 package entity;
-
+/** A sticker from GIPHY or Pixabay: its id, title and image address. */
 public class Sticker {
     private final String id;
     private final String title;

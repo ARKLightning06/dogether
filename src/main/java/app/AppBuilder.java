@@ -8,7 +8,6 @@ import data_access.GiphyStickerDataAccessObject;
 import data_access.PixabayStickerDataAccessObject;
 import entity.Board;
 import entity.BoardFactory;
-import entity.Invitation;
 import entity.PlacedStickerFactory;
 import entity.Task;
 import entity.TaskFactory;
@@ -53,14 +52,7 @@ import interface_adapter.signup.SignupViewModel;
 import interface_adapter.view_completion_count.ViewCompletionCountController;
 import interface_adapter.view_completion_count.ViewCompletionCountPresenter;
 import java.awt.BorderLayout;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -72,14 +64,14 @@ import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
-import use_case.DataAccessException;
+
+import org.jetbrains.annotations.NotNull;
 import use_case.add_sticker.AddStickerInteractor;
 import use_case.add_sticker.AddStickerOutputData;
 import use_case.add_task.AddTaskInteractor;
 import use_case.add_task.AddTaskOutputData;
 import use_case.complete_task.CompleteTaskInteractor;
 import use_case.complete_task.CompleteTaskOutputData;
-import use_case.create_board.CreateBoardDataAccessInterface;
 import use_case.create_board.CreateBoardInteractor;
 import use_case.create_board.CreateBoardOutputData;
 import use_case.edit_task.EditTaskInteractor;
@@ -115,15 +107,17 @@ import view.StickerLayer;
 import view.StickerPanel;
 import view.TaskListsPanel;
 import view.ViewManager;
+import data_access.BoardDataAccess;
+import data_access.UserDataAccess;
 
 /** Firebase-backed application composition root. */
 public final class AppBuilder {
-    /** Firebase board persistence gateway. */
-    private final FirebaseBoardDataAccessObject boards;
-    /** Firebase account and session gateway. */
-    private final FirebaseUserDataAccessObject users;
-    /** Configured database root URL. */
-    private final String dbUrl;
+    /** Board persistence gateway. */
+    private final BoardDataAccess boards;
+    /** Account and session gateway. */
+    private final UserDataAccess users;
+    /** The DAI for searching stickers. */
+    private final SearchStickerDataAccessInterface stickerSearch;
     /** Main application window. */
     private final JFrame frame = new JFrame("DoGether");
     /** Active view selection model. */
@@ -173,9 +167,24 @@ public final class AppBuilder {
      * @param url the configured Firebase database URL
      */
     public AppBuilder(String url) {
-        dbUrl = url.strip();
-        boards = new FirebaseBoardDataAccessObject(dbUrl);
-        users = new FirebaseUserDataAccessObject(dbUrl, new UserFactory());
+        this(new FirebaseBoardDataAccessObject(url.strip()),
+                new FirebaseUserDataAccessObject(url.strip(), new UserFactory()),
+                defaultStickerSearch());
+    }
+
+    /**
+     * Creates an application builder with injected dependencies.
+     *
+     * @param boards the board persistence gateway
+     * @param users the account persistence gateway
+     * @param stickerSearch the sticker search gateway
+     */
+    public AppBuilder(BoardDataAccess boards,
+                      UserDataAccess users,
+                      SearchStickerDataAccessInterface stickerSearch) {
+        this.boards = Objects.requireNonNull(boards);
+        this.users = Objects.requireNonNull(users);
+        this.stickerSearch = Objects.requireNonNull(stickerSearch);
     }
 
     /**
@@ -318,7 +327,9 @@ public final class AppBuilder {
             }
         };
         CreateBoardInteractor create = new CreateBoardInteractor(
-                new CreationStorage(), createPresenter, new BoardFactory());
+                boards,
+                createPresenter,
+                new BoardFactory());
         CreateBoardView createView = new CreateBoardView(createModel, new CreateBoardController(input -> {
             try {
                 create.execute(input);
@@ -481,28 +492,7 @@ public final class AppBuilder {
      * Connects sticker search, placement and removal.
      */
     private void buildStickerShop() {
-        AddStickerController addSticker = new AddStickerController(new AddStickerInteractor(boards,
-                new AddStickerPresenter(boardModel) {
-                    /** {@inheritDoc} */
-                    @Override
-                    public void prepareSuccessView(AddStickerOutputData out) {
-                        SwingUtilities.invokeLater(() -> {
-                            if (Objects.equals(currentBoardId, out.getBoardId())) {
-                                mediator.mutationSucceeded();
-                            }
-                        });
-                    }
-                    /** {@inheritDoc} */
-                    @Override
-                    public void prepareFailView(String error) {
-                        SwingUtilities.invokeLater(() -> {
-                            if (currentBoardId != null) {
-                                showError(error);
-                            }
-                        });
-                    }
-                }, new PlacedStickerFactory()));
-        StickerLayer layer = new StickerLayer(boardModel, addSticker, this::username);
+        StickerLayer layer = getStickerLayer();
         stickerLayer = layer;
         layer.setRemoveStickerController(new RemoveStickerController(new RemoveStickerInteractor(boards,
                 new RemoveStickerPresenter(boardModel) {
@@ -525,10 +515,35 @@ public final class AppBuilder {
                         });
                     }
                 })));
-        ShopDialog shop = new ShopDialog(frame, new StickerPanel(searchModel,
-                new SearchStickerController(new SearchStickerInteractor(stickerSearch(),
+        shopDialog = new ShopDialog(frame, new StickerPanel(searchModel,
+                new SearchStickerController(new SearchStickerInteractor(stickerSearch,
                         new SearchStickerPresenter(searchModel)))), layer);
-        shopDialog = shop;
+    }
+
+    @NotNull
+    private StickerLayer getStickerLayer() {
+        AddStickerController addSticker = new AddStickerController(new AddStickerInteractor(boards,
+                new AddStickerPresenter(boardModel) {
+                    /** {@inheritDoc} */
+                    @Override
+                    public void prepareSuccessView(AddStickerOutputData out) {
+                        SwingUtilities.invokeLater(() -> {
+                            if (Objects.equals(currentBoardId, out.getBoardId())) {
+                                mediator.mutationSucceeded();
+                            }
+                        });
+                    }
+                    /** {@inheritDoc} */
+                    @Override
+                    public void prepareFailView(String error) {
+                        SwingUtilities.invokeLater(() -> {
+                            if (currentBoardId != null) {
+                                showError(error);
+                            }
+                        });
+                    }
+                }, new PlacedStickerFactory()));
+        return new StickerLayer(boardModel, addSticker, this::username);
     }
 
     /**
@@ -615,10 +630,11 @@ public final class AppBuilder {
     private void openEditor(String taskId) {
         try {
             Board board = boards.getBoard(currentBoardId);
-            if (board == null || !board.canEdit(username())) {
-                showError("You cannot edit this board.");
+            if (board == null) {
+                showError("Board no longer exists.");
                 return;
             }
+
             Task task = taskId == null ? null : board.getTask(taskId);
             if (taskId != null && task == null) {
                 showError("Task no longer exists.");
@@ -663,72 +679,11 @@ public final class AppBuilder {
      *
      * @return the configured sticker search gateway
      */
-    private static SearchStickerDataAccessInterface stickerSearch() {
-        return new CachingStickerDataAccessObject(new CombinedStickerDataAccessObject(List.of(
-                new PixabayStickerDataAccessObject(System.getenv("PIXABAY_API_KEY")),
-                new GiphyStickerDataAccessObject(System.getenv("GIPHY_API_KEY")))));
+    private static SearchStickerDataAccessInterface defaultStickerSearch() {
+        return new CachingStickerDataAccessObject(
+                new CombinedStickerDataAccessObject(List.of(
+                        new PixabayStickerDataAccessObject(System.getenv("PIXABAY_API_KEY")),
+                        new GiphyStickerDataAccessObject(System.getenv("GIPHY_API_KEY")))));
     }
 
-    /** Bridges the existing Create Board port to Firebase without altering the shared DAO. */
-    private final class CreationStorage implements CreateBoardDataAccessInterface {
-        /** HTTP client for invitation persistence. */
-        private final HttpClient client = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(10)).build();
-        /** {@inheritDoc} */
-        @Override
-        public boolean userExists(String name) {
-            return users.existsByUsername(name);
-        }
-        /** {@inheritDoc} */
-        @Override
-        public void saveBoard(Board board) {
-            boards.saveBoard(board);
-        }
-        /** {@inheritDoc} */
-        @Override
-        public void saveInvitation(Invitation invitation) {
-            String key = Base64.getUrlEncoder().withoutPadding().encodeToString(
-                    invitation.getInviteeUsername().getBytes(StandardCharsets.UTF_8));
-            String body = "{\"boardId\":" + quote(invitation.getBoardId()) + ",\"inviteeUsername\":"
-                    + quote(invitation.getInviteeUsername()) + ",\"permission\":"
-                    + quote(invitation.getPermission().name()) + "}";
-            String baseUrl = dbUrl.strip().replaceAll("(?U)[\\s/]+$", "");
-            HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + "/invitations/"
-                    + invitation.getBoardId() + "/" + key + ".json"))
-                    .timeout(Duration.ofSeconds(15)).header("Content-Type", "application/json")
-                    .PUT(HttpRequest.BodyPublishers.ofString(body)).build();
-            try {
-                int status = client.send(request, HttpResponse.BodyHandlers.discarding())
-                        .statusCode();
-                if (status < 200 || status >= 300) {
-                    throw new DataAccessException("Invitation save failed: " + status);
-                }
-            } catch (InterruptedException ex) {
-                Thread.currentThread().interrupt();
-                throw new DataAccessException("Invitation save interrupted", ex);
-            } catch (java.io.IOException ex) {
-                throw new DataAccessException("Invitation save failed", ex);
-            }
-        }
-    }
-
-    /**
-     * Escapes a string as a JSON string literal.
-     *
-     * @param value the string to escape
-     * @return the quoted JSON string
-     */
-    private static String quote(String value) {
-        StringBuilder result = new StringBuilder("\"");
-        for (char c : value.toCharArray()) {
-            if (c == '"' || c == '\\') {
-                result.append('\\').append(c);
-            } else if (c < 32) {
-                result.append(String.format("\\u%04x", (int) c));
-            } else {
-                result.append(c);
-            }
-        }
-        return result.append('"').toString();
-    }
 }

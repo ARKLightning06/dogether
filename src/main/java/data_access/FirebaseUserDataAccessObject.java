@@ -10,9 +10,6 @@ import okhttp3.Response;
 import org.json.JSONException;
 import org.json.JSONObject;
 import use_case.DataAccessException;
-import use_case.login.LoginDataAccessInterface;
-import use_case.logout.LogoutDataAccessInterface;
-import use_case.signup.SignupDataAccessInterface;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -24,8 +21,7 @@ import java.util.Base64;
  * Firebase (Firebase keys can't contain characters like . # $ [ ] or /).
  * Also remembers who is currently logged in.
  */
-public class FirebaseUserDataAccessObject implements SignupDataAccessInterface,
-        LoginDataAccessInterface, LogoutDataAccessInterface {
+public class FirebaseUserDataAccessObject implements UserDataAccess {
     private static final MediaType JSON = MediaType.get("application/json");
 
     private final OkHttpClient client = new OkHttpClient();
@@ -50,10 +46,12 @@ public class FirebaseUserDataAccessObject implements SignupDataAccessInterface,
         this.userFactory = userFactory;
     }
 
+    @Override
     public boolean existsByUsername(String username) {
         return fetchUser(username) != null;
     }
 
+    @Override
     public User get(String username) {
         final JSONObject json = fetchUser(username);
         if (json == null) {
@@ -66,6 +64,7 @@ public class FirebaseUserDataAccessObject implements SignupDataAccessInterface,
         }
     }
 
+    @Override
     public void save(User user) {
         try {
             final JSONObject json = new JSONObject();
@@ -85,10 +84,12 @@ public class FirebaseUserDataAccessObject implements SignupDataAccessInterface,
         }
     }
 
+    @Override
     public void setCurrentUsername(String username) {
         this.currentUsername = username;
     }
 
+    @Override
     public String getCurrentUsername() {
         return currentUsername;
     }

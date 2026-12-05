@@ -5,7 +5,8 @@ import entity.Invitation;
 
 /**
  * Data Access Interface for the Create Board use case.
- * Defines the persistence operations required by the interactor without coupling it to a specific database or storage implementation.
+ * Defines the persistence operations required by the interactor
+ * without coupling it to a specific database or storage implementation.
  */
 public interface CreateBoardDataAccessInterface {
 

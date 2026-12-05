@@ -7,9 +7,19 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
+import data_access.InMemoryBoardDataAccessObject;
+import data_access.InMemoryUserDataAccessObject;
+import entity.UserFactory;
+import interface_adapter.login.LoginViewModel;
 import java.awt.Component;
+import java.awt.Container;
 import java.awt.GraphicsEnvironment;
+import java.util.List;
+import javax.swing.JButton;
 import javax.swing.JFrame;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,7 +33,8 @@ import view.LoginView;
  */
 class AppBuilderTest {
 
-    private static final String DATABASE_URL = "https://example.invalid/";
+    private InMemoryBoardDataAccessObject boards;
+    private InMemoryUserDataAccessObject users;
 
     private AppBuilder builder;
     private JFrame frame;
@@ -34,7 +45,9 @@ class AppBuilderTest {
     @BeforeEach
     void setUp() {
         assumeFalse(GraphicsEnvironment.isHeadless(), "Needs a screen.");
-        builder = new AppBuilder(DATABASE_URL);
+        boards = new InMemoryBoardDataAccessObject();
+        users = new InMemoryUserDataAccessObject(boards);
+        builder = new AppBuilder(boards, users, query -> List.of());
     }
 
     /**
@@ -136,5 +149,57 @@ class AppBuilderTest {
         }
 
         assertTrue(loginVisible);
+    }
+
+    /** Verifies login uses the injected account DAO and reaches the dashboard. */
+    @Test
+    void loginUsesInjectedStorage() throws Exception {
+        SwingUtilities.invokeAndWait(this::verifyLogin);
+    }
+
+    /** Exercises the login controls on the Swing event-dispatch thread. */
+    private void verifyLogin() {
+        users.save(new UserFactory().create("testuser", "testpassword"));
+        frame = builder.addBoardView().addAccountViews().build();
+        final LoginView login = findComponent(frame.getContentPane(), LoginView.class);
+        findComponent(login, JTextField.class).setText("testuser");
+        findComponent(login, JPasswordField.class).setText("testpassword");
+        findLoginButton(login).doClick();
+        assertEquals("testuser", users.getCurrentUsername());
+        assertFalse(login.isVisible());
+    }
+
+    /** Finds the first descendant of the requested component type. */
+    private static <T extends Component> T findComponent(Container root, Class<T> type) {
+        for (Component child : root.getComponents()) {
+            if (type.isInstance(child)
+                    && (type != JTextField.class || !(child instanceof JPasswordField))) {
+                return type.cast(child);
+            }
+            if (child instanceof Container) {
+                final T found = findComponent((Container) child, type);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Finds the login action rather than the signup navigation button. */
+    private static JButton findLoginButton(Container root) {
+        for (Component child : root.getComponents()) {
+            if (child instanceof JButton
+                    && LoginViewModel.LOGIN_BUTTON_LABEL.equals(((JButton) child).getText())) {
+                return (JButton) child;
+            }
+            if (child instanceof Container) {
+                final JButton found = findLoginButton((Container) child);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 }

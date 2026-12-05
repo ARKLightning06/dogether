@@ -3,7 +3,7 @@ package use_case.search_sticker;
 import entity.Sticker;
 import java.util.ArrayList;
 import java.util.List;
-
+/** Use Case 1: searches for stickers and sends the results or an error to the presenter. */
 public class SearchStickerInteractor implements SearchStickerInputBoundary {
     private final SearchStickerDataAccessInterface dataAccess;
     private final SearchStickerOutputBoundary presenter;
