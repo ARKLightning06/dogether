@@ -37,6 +37,13 @@ public class LoadDashboardPresenter implements LoadDashboardOutputBoundary {
         DashboardState dashboardState = dashboardViewModel.getState();
         dashboardState.setBoardIds(outputData.getBoardIds());
         dashboardState.setBoardTitles(outputData.getBoardTitles());
+        dashboardState.setDoneCounts(outputData.getDoneCounts());
+        dashboardState.setTotalCounts(outputData.getTotalCounts());
+        dashboardState.setBoardStars(outputData.getBoardStars());
+        dashboardState.setPreviewTasks(outputData.getPreviewTasks());
+        dashboardState.setMemberNames(outputData.getMemberNames());
+        dashboardState.setNextTaskNames(outputData.getNextTaskNames());
+        dashboardState.setNextDeadlines(outputData.getNextDeadlines());
         dashboardState.setError("");
         dashboardViewModel.firePropertyChanged();
 
@@ -56,6 +63,13 @@ public class LoadDashboardPresenter implements LoadDashboardOutputBoundary {
         dashboardState.setError(errorMessage);
         dashboardState.setBoardIds(new ArrayList<>());
         dashboardState.setBoardTitles(new ArrayList<>());
+        dashboardState.setDoneCounts(new ArrayList<>());
+        dashboardState.setTotalCounts(new ArrayList<>());
+        dashboardState.setBoardStars(new ArrayList<>());
+        dashboardState.setPreviewTasks(new ArrayList<>());
+        dashboardState.setMemberNames(new ArrayList<>());
+        dashboardState.setNextTaskNames(new ArrayList<>());
+        dashboardState.setNextDeadlines(new ArrayList<>());
         dashboardViewModel.firePropertyChanged();
 
         viewManagerModel.setActiveViewName(DashboardViewModel.VIEW_NAME);
