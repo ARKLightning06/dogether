@@ -50,7 +50,10 @@ public class EditTaskInteractor implements EditTaskInputBoundary {
             return;
         }
 
-        if (!validatePermission(board, inputData.getUsername())) {
+        if (!board.hasMember(inputData.getUsername())
+                || !board.canEdit(inputData.getUsername())) {
+            presenter.prepareFailView(
+                    "You do not have permission to edit tasks on this board.");
             return;
         }
 
@@ -61,16 +64,34 @@ public class EditTaskInteractor implements EditTaskInputBoundary {
             return;
         }
 
-        final List<String> assignees = inputData.getAssignees();
+        List<String> assignees = inputData.getAssignees();
 
-        if (!validateAssignees(board, assignees)) {
+        if (assignees == null) {
+            presenter.prepareFailView("Task assignees cannot be null.");
             return;
+        }
+
+        for (String username : assignees) {
+            if (username == null || !board.hasMember(username)) {
+                presenter.prepareFailView(
+                        "All task assignees must be board members.");
+                return;
+            }
         }
 
         final Board updatedBoard = new Board(board);
         final Task updatedTask = updatedBoard.getTask(task.getId());
 
-        if (!updateTask(updatedTask, inputData, assignees)) {
+        try {
+            updatedTask.update(
+                    inputData.getName(),
+                    inputData.getDescription(),
+                    inputData.getDeadline(),
+                    inputData.getColour(),
+                    assignees,
+                    inputData.getStatus());
+        } catch (IllegalArgumentException | NullPointerException exception) {
+            presenter.prepareFailView(exception.getMessage());
             return;
         }
 
@@ -81,76 +102,9 @@ public class EditTaskInteractor implements EditTaskInputBoundary {
             return;
         }
 
-        final EditTaskOutputData outputData = new EditTaskOutputData(
+        EditTaskOutputData outputData = new EditTaskOutputData(
                 updatedTask.getId(), updatedTask.getName());
 
         presenter.prepareSuccessView(outputData);
-    }
-
-    /**
-     * Validates whether the user has permission to edit tasks.
-     *
-     * @param board the selected board
-     * @param username the requesting user
-     * @return whether the user has editing permission
-     */
-    private boolean validatePermission(Board board, String username) {
-        if (!board.hasMember(username) || !board.canEdit(username)) {
-            presenter.prepareFailView(
-                    "You do not have permission to edit tasks on this board.");
-            return false;
-        }
-
-        return true;
-    }
-
-    /**
-     * Validates that all task assignees are board members.
-     *
-     * @param board the selected board
-     * @param assignees the requested task assignees
-     * @return whether all assignees are valid
-     */
-    private boolean validateAssignees(Board board, List<String> assignees) {
-        if (assignees == null) {
-            presenter.prepareFailView("Task assignees cannot be null.");
-            return false;
-        }
-
-        for (String username : assignees) {
-            if (username == null || !board.hasMember(username)) {
-                presenter.prepareFailView(
-                        "All task assignees must be board members.");
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    /**
-     * Updates the detached task using the requested changes.
-     *
-     * @param task the detached task to update
-     * @param inputData the requested task information
-     * @param assignees the validated task assignees
-     * @return whether the task was successfully updated
-     */
-    private boolean updateTask(Task task, EditTaskInputData inputData,
-                               List<String> assignees) {
-        try {
-            task.update(
-                    inputData.getName(),
-                    inputData.getDescription(),
-                    inputData.getDeadline(),
-                    inputData.getColour(),
-                    assignees,
-                    inputData.getStatus());
-        } catch (IllegalArgumentException | NullPointerException exception) {
-            presenter.prepareFailView(exception.getMessage());
-            return false;
-        }
-
-        return true;
     }
 }

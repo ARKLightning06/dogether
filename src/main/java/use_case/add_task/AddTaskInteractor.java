@@ -3,7 +3,6 @@ package use_case.add_task;
 import entity.Board;
 import entity.Task;
 import entity.TaskFactory;
-
 import java.util.List;
 
 /**
@@ -21,8 +20,8 @@ public class AddTaskInteractor implements AddTaskInputBoundary {
      * Constructs an Add Task interactor.
      *
      * @param dataAccess the interface for retrieving and saving boards
-     * @param presenter  the output boundary for reporting the result
-     * @param factory    the factory used to create tasks
+     * @param presenter the output boundary for reporting the result
+     * @param factory the factory used to create tasks
      */
     public AddTaskInteractor(AddTaskDataAccessInterface dataAccess,
                              AddTaskOutputBoundary presenter, TaskFactory factory) {
@@ -55,14 +54,26 @@ public class AddTaskInteractor implements AddTaskInputBoundary {
             return;
         }
 
-        if (!validatePermission(board, inputData.getUsername())) {
+        if (!board.hasMember(inputData.getUsername())
+                || !board.canEdit(inputData.getUsername())) {
+            presenter.prepareFailView(
+                    "You do not have permission to add tasks to this board.");
             return;
         }
 
-        final List<String> assignees = inputData.getAssignees();
+        List<String> assignees = inputData.getAssignees();
 
-        if (!validateAssignees(board, assignees)) {
+        if (assignees == null) {
+            presenter.prepareFailView("Task assignees cannot be null.");
             return;
+        }
+
+        for (String username : assignees) {
+            if (username == null || !board.hasMember(username)) {
+                presenter.prepareFailView(
+                        "All task assignees must be board members.");
+                return;
+            }
         }
 
         final Task task;
@@ -89,50 +100,9 @@ public class AddTaskInteractor implements AddTaskInputBoundary {
             return;
         }
 
-        final AddTaskOutputData outputData = new AddTaskOutputData(
+        AddTaskOutputData outputData = new AddTaskOutputData(
                 task.getId(), task.getName());
 
         presenter.prepareSuccessView(outputData);
-    }
-
-    /**
-     * Validates whether the user has permission to add tasks.
-     *
-     * @param board    the selected board
-     * @param username the requesting user
-     * @return whether the user has editing permission
-     */
-    private boolean validatePermission(Board board, String username) {
-        if (!board.hasMember(username) || !board.canEdit(username)) {
-            presenter.prepareFailView(
-                    "You do not have permission to add tasks to this board.");
-            return false;
-        }
-
-        return true;
-    }
-
-    /**
-     * Validates that all task assignees are board members.
-     *
-     * @param board the selected board
-     * @param assignees the requested task assignees
-     * @return whether all assignees are valid
-     */
-    private boolean validateAssignees(Board board, List<String> assignees) {
-        if (assignees == null) {
-            presenter.prepareFailView("Task assignees cannot be null.");
-            return false;
-        }
-
-        for (String username : assignees) {
-            if (username == null || !board.hasMember(username)) {
-                presenter.prepareFailView(
-                        "All task assignees must be board members.");
-                return false;
-            }
-        }
-
-        return true;
     }
 }
