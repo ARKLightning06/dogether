@@ -5,14 +5,19 @@ import java.util.List;
 
 /** What the dashboard screen shows: the user's boards and any error. */
 public class DashboardState {
+    //the fields
 
     private List<String> boardIds = new ArrayList<>();
-
     private List<String> boardTitles = new ArrayList<>();
-
     private String error = "";
-
     private String username = "";
+    private List<Integer> doneCounts = new ArrayList<>();
+    private List<Integer> totalCounts = new ArrayList<>();
+    private List<Integer> boardStars = new ArrayList<>();
+    private List<List<String>> memberNames = new ArrayList<>();
+    private List<List<String>> previewTasks = new ArrayList<>();
+
+    //the getters
 
     public List<String> getBoardIds() {
         return boardIds;
@@ -30,6 +35,27 @@ public class DashboardState {
         return username;
     }
 
+    public List<Integer> getDoneCounts() {
+        return doneCounts;
+    }
+
+    public List<Integer> getTotalCounts() {
+        return totalCounts; }
+
+    public List<Integer> getBoardStars() {
+        return boardStars;
+    }
+
+    public List<List<String>> getMemberNames() {
+        return memberNames;
+    }
+
+    public List<List<String>> getPreviewTasks() {
+        return previewTasks;
+    }
+
+    //the setters
+
     public void setBoardIds(List<String> boardIds) {
         this.boardIds = boardIds;
     }
@@ -44,6 +70,26 @@ public class DashboardState {
 
     public void setUsername(String username) {
         this.username = username;
+    }
+
+    public void setDoneCounts(List<Integer> doneCounts) {
+        this.doneCounts = doneCounts;
+    }
+
+    public void setTotalCounts(List<Integer> totalCounts) {
+        this.totalCounts = totalCounts;
+    }
+
+    public void setBoardStars(List<Integer> boardStars) {
+        this.boardStars = boardStars;
+    }
+
+    public void setMemberNames(List<List<String>> memberNames) {
+        this.memberNames = memberNames;
+    }
+
+    public void setPreviewTasks(List<List<String>> previewTasks) {
+        this.previewTasks = previewTasks;
     }
 
 }

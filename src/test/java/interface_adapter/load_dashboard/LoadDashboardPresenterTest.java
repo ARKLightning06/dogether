@@ -23,13 +23,21 @@ public class LoadDashboardPresenterTest {
         ViewManagerModel viewManagerModel = new ViewManagerModel();
         LoadDashboardPresenter presenter = new LoadDashboardPresenter(dashboardViewModel , viewManagerModel);
         LoadDashboardOutputData outputData = new LoadDashboardOutputData(
-                List.of("b1", "b2"), List.of( "Madoka vs Goku" , "Top 50 Manhwas" ));
+                List.of("b1", "b2"), List.of("Madoka vs Goku", "Top 50 Manhwas"),
+                List.of(1, 0), List.of(3, 2), List.of(1, 0),
+                List.of(List.of("Rank the fights"), List.of("Read ch. 4")),
+                List.of(List.of("vida"), List.of("vida", "mavi")));
 
         presenter.prepareSuccessView(outputData);
 
         DashboardState state = dashboardViewModel.getState();
         assertEquals(List.of("b1", "b2"), state.getBoardIds());
-        assertEquals( List.of( "Madoka vs Goku" , "Top 50 Manhwas" ), state.getBoardTitles());
+        assertEquals(List.of("Madoka vs Goku", "Top 50 Manhwas"), state.getBoardTitles());
+        assertEquals(List.of(1, 0), state.getDoneCounts());
+        assertEquals(List.of(3, 2), state.getTotalCounts());
+        assertEquals(List.of(1, 0), state.getBoardStars());
+        assertEquals(List.of("Read ch. 4"), state.getPreviewTasks().get(1));
+        assertEquals(List.of("vida", "mavi"), state.getMemberNames().get(1));
         assertEquals("", state.getError());
         assertEquals(DashboardViewModel.VIEW_NAME, viewManagerModel.getActiveViewName());
     }
