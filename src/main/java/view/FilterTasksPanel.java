@@ -297,4 +297,13 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
             super.paintComponent(g);
         }
     }
+
+    /**
+     * Activates the task at the specified result row.
+     *
+     * @param row the index of the clicked task
+     */
+    void clickRow(int row) {
+        activateResult(row);
+    }
 }

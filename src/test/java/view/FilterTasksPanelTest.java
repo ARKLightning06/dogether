@@ -4,12 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import entity.Permission;
 import entity.TaskStatus;
 import interface_adapter.board.BoardViewModel;
 import interface_adapter.filter_tasks_by_status.FilterTasksController;
 import interface_adapter.filter_tasks_by_status.FilterTasksPresenter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.filter_tasks_by_status.FilterTasksInputData;
@@ -28,7 +31,14 @@ class FilterTasksPanelTest {
     void setUp() {
         viewModel = new BoardViewModel();
         viewModel.getState().setBoardId("board-1");
-        final FilterTasksController controller = new FilterTasksController(in -> lastInput = in);
+
+        viewModel.setMembers(Map.of("mavi", Permission.EDIT));
+        viewModel.setTaskIds(List.of("t1", "t2"));
+        viewModel.setTaskNames(List.of("Clean fridge", "Buy milk"));
+
+        final FilterTasksController controller =
+                new FilterTasksController(in -> lastInput = in);
+
         panel = new FilterTasksPanel(viewModel, controller);
         panel.setCurrentUsername("mavi");
     }
