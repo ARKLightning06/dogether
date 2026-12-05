@@ -14,8 +14,6 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.RenderingHints;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.time.LocalDate;
@@ -328,12 +326,7 @@ public class DashboardView extends JPanel implements PropertyChangeListener {
         label.setForeground(Theme.MUTED);
         card.add(label, BorderLayout.CENTER);
         card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        card.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent event) {
-                onCreate.run();
-            }
-        });
+        BoardCard.whenClicked(card, () -> onCreate.run());
         return card;
     }
 
