@@ -1,7 +1,9 @@
 package use_case.open_board;
 
 import entity.Board;
+import entity.PlacedSticker;
 import entity.Task;
+import entity.TaskStatus;
 import use_case.DataAccessException;
 
 import java.util.ArrayList;
@@ -53,13 +55,26 @@ public class OpenBoardInteractor implements OpenBoardInputBoundary {
         }
 
         final List<OpenBoardTaskData> tasks = new ArrayList<>();
+        int finishedTasks = 0;
         for (Task task : board.getTasks()) {
             tasks.add(new OpenBoardTaskData(task.getId(), task.getName(), task.getDescription(),
                     task.getDeadline(), task.getStatus(), task.getAssignees(), task.getColour()));
+            if (task.getStatus() == TaskStatus.DONE) {
+                finishedTasks++;
+            }
         }
 
-        final OpenBoardOutputData outputData = new OpenBoardOutputData(
-                board.getId(), board.getTitle(), tasks, board.getMembers());
+        final List<OpenBoardStickerData> stickers = new ArrayList<>();
+        for (PlacedSticker sticker : board.getStickers()) {
+            stickers.add(new OpenBoardStickerData(sticker.getPlacementId(),
+                    sticker.getSticker().getImageUrl(), sticker.getX(), sticker.getY()));
+        }
+
+        // One finished task earns one star, and each sticker on the board spent one.
+        final int stars = Math.max(0, finishedTasks - stickers.size());
+
+        final OpenBoardOutputData outputData = new OpenBoardOutputData(board.getId(), board.getTitle(),
+                tasks, board.getMembers(), stickers, stars);
         presenter.prepareSuccessView(outputData);
     }
 }

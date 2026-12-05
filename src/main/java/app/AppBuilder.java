@@ -41,6 +41,7 @@ import interface_adapter.login.LoginPresenter;
 import interface_adapter.login.LoginViewModel;
 import interface_adapter.logout.LogoutController;
 import interface_adapter.logout.LogoutPresenter;
+import interface_adapter.open_board.OpenBoardPresenter;
 import interface_adapter.remove_sticker.RemoveStickerController;
 import interface_adapter.remove_sticker.RemoveStickerPresenter;
 import interface_adapter.search_sticker.SearchStickerController;
@@ -592,10 +593,7 @@ public final class AppBuilder {
                         completed.add(task.getId());
                     }
                 }
-                if (!Objects.equals(boardModel.getState().getBoardId(), snapshot.getId())) {
-                    boardModel.setState(new BoardState());
-                }
-                BoardLoader.openBoard(snapshot, boardModel);
+                new OpenBoardPresenter(boardModel, dashboardModel).prepareSuccessView(out);
                 taskLists.setPersonalCompletion(username(), completed);
                 editor.setEditorContext(username(), snapshot.getId(), snapshot.getMembers().keySet());
                 reloadSucceeded = true;
