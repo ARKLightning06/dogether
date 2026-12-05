@@ -4,7 +4,9 @@ import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
 /** Starts DoGether using the application builder. */
-public class Main {
+final class Main {
+
+    private Main() {}
 
     /**
      * Starts the Firebase-backed application on the Swing event-dispatch thread.

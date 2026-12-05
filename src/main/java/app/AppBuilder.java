@@ -1,95 +1,216 @@
 package app;
 
-import data_access.*;
-import entity.*;
+import data_access.CachingStickerDataAccessObject;
+import data_access.CombinedStickerDataAccessObject;
+import data_access.FirebaseBoardDataAccessObject;
+import data_access.FirebaseUserDataAccessObject;
+import data_access.GiphyStickerDataAccessObject;
+import data_access.PixabayStickerDataAccessObject;
+import entity.Board;
+import entity.BoardFactory;
+import entity.Invitation;
+import entity.PlacedStickerFactory;
+import entity.Task;
+import entity.TaskFactory;
+import entity.UserFactory;
 import interface_adapter.ViewManagerModel;
-import interface_adapter.add_task.*;
-import interface_adapter.edit_task.*;
-import interface_adapter.complete_task.*;
-import interface_adapter.add_sticker.*;
-import interface_adapter.remove_sticker.*;
-import interface_adapter.search_sticker.*;
-import interface_adapter.filter_tasks_by_status.*;
-import interface_adapter.view_completion_count.*;
-import interface_adapter.board.*;
-import interface_adapter.login.*;
-import interface_adapter.signup.*;
-import interface_adapter.logout.*;
-import interface_adapter.dashboard.*;
-import interface_adapter.load_dashboard.*;
-import interface_adapter.create_board.*;
-import use_case.add_task.*;
-import use_case.edit_task.*;
-import use_case.complete_task.*;
-import use_case.add_sticker.*;
-import use_case.remove_sticker.*;
-import use_case.search_sticker.*;
-import use_case.filter_tasks_by_status.*;
-import use_case.view_completion_count.*;
-import use_case.login.*;
-import use_case.signup.*;
-import use_case.logout.*;
-import use_case.load_dashboard.*;
-import use_case.create_board.*;
-import use_case.open_board.*;
-import use_case.DataAccessException;
-import view.*;
-import javax.swing.*;
+import interface_adapter.add_sticker.AddStickerController;
+import interface_adapter.add_sticker.AddStickerPresenter;
+import interface_adapter.add_task.AddTaskController;
+import interface_adapter.add_task.AddTaskPresenter;
+import interface_adapter.board.BoardState;
+import interface_adapter.board.BoardViewModel;
+import interface_adapter.complete_task.CompleteTaskController;
+import interface_adapter.complete_task.CompleteTaskPresenter;
+import interface_adapter.create_board.CreateBoardController;
+import interface_adapter.create_board.CreateBoardPresenter;
+import interface_adapter.create_board.CreateBoardState;
+import interface_adapter.create_board.CreateBoardViewModel;
+import interface_adapter.dashboard.DashboardState;
+import interface_adapter.dashboard.DashboardViewModel;
+import interface_adapter.edit_task.EditTaskController;
+import interface_adapter.edit_task.EditTaskPresenter;
+import interface_adapter.edit_task.EditTaskState;
+import interface_adapter.edit_task.EditTaskViewModel;
+import interface_adapter.filter_tasks_by_status.FilterTasksController;
+import interface_adapter.filter_tasks_by_status.FilterTasksPresenter;
+import interface_adapter.load_dashboard.LoadDashboardController;
+import interface_adapter.load_dashboard.LoadDashboardPresenter;
+import interface_adapter.login.LoginController;
+import interface_adapter.login.LoginPresenter;
+import interface_adapter.login.LoginViewModel;
+import interface_adapter.logout.LogoutController;
+import interface_adapter.logout.LogoutPresenter;
+import interface_adapter.remove_sticker.RemoveStickerController;
+import interface_adapter.remove_sticker.RemoveStickerPresenter;
+import interface_adapter.search_sticker.SearchStickerController;
+import interface_adapter.search_sticker.SearchStickerPresenter;
+import interface_adapter.search_sticker.SearchStickerViewModel;
+import interface_adapter.signup.SignupController;
+import interface_adapter.signup.SignupPresenter;
+import interface_adapter.signup.SignupViewModel;
+import interface_adapter.view_completion_count.ViewCompletionCountController;
+import interface_adapter.view_completion_count.ViewCompletionCountPresenter;
 import java.awt.BorderLayout;
-import java.util.*;
 import java.net.URI;
-import java.net.http.*;
-import java.time.Duration;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+import use_case.DataAccessException;
+import use_case.add_sticker.AddStickerInteractor;
+import use_case.add_sticker.AddStickerOutputData;
+import use_case.add_task.AddTaskInteractor;
+import use_case.add_task.AddTaskOutputData;
+import use_case.complete_task.CompleteTaskInteractor;
+import use_case.complete_task.CompleteTaskOutputData;
+import use_case.create_board.CreateBoardDataAccessInterface;
+import use_case.create_board.CreateBoardInteractor;
+import use_case.create_board.CreateBoardOutputData;
+import use_case.edit_task.EditTaskInteractor;
+import use_case.edit_task.EditTaskOutputData;
+import use_case.filter_tasks_by_status.FilterTasksInteractor;
+import use_case.load_dashboard.LoadDashboardInteractor;
+import use_case.login.LoginInteractor;
+import use_case.login.LoginOutputData;
+import use_case.logout.LogoutInteractor;
+import use_case.open_board.OpenBoardInputData;
+import use_case.open_board.OpenBoardInteractor;
+import use_case.open_board.OpenBoardOutputBoundary;
+import use_case.open_board.OpenBoardOutputData;
+import use_case.remove_sticker.RemoveStickerInteractor;
+import use_case.remove_sticker.RemoveStickerOutputData;
+import use_case.search_sticker.SearchStickerDataAccessInterface;
+import use_case.search_sticker.SearchStickerInteractor;
+import use_case.signup.SignupInputBoundary;
+import use_case.signup.SignupInputData;
+import use_case.signup.SignupInteractor;
+import use_case.view_completion_count.ViewCompletionCountInteractor;
+import view.BoardView;
+import view.CompletionCountPanel;
+import view.CreateBoardView;
+import view.DashboardView;
+import view.EditTaskView;
+import view.FilterTasksPanel;
+import view.LoginView;
+import view.ShopDialog;
+import view.SignupView;
+import view.StarsShopBar;
+import view.StickerLayer;
+import view.StickerPanel;
+import view.TaskListsPanel;
+import view.ViewManager;
 
 /** Firebase-backed application composition root. */
 public final class AppBuilder {
+    /** Firebase board persistence gateway. */
     private final FirebaseBoardDataAccessObject boards;
+    /** Firebase account and session gateway. */
     private final FirebaseUserDataAccessObject users;
+    /** Configured database root URL. */
     private final String dbUrl;
+    /** Main application window. */
     private final JFrame frame = new JFrame("DoGether");
+    /** Active view selection model. */
     private final ViewManagerModel navigation = new ViewManagerModel();
+    /** Container for registered application views. */
     private final ViewManager views = new ViewManager(navigation);
+    /** Current board presentation state. */
     private final BoardViewModel boardModel = new BoardViewModel();
+    /** Shared task editor presentation state. */
     private final EditTaskViewModel editorModel = new EditTaskViewModel();
+    /** Login presentation state. */
     private final LoginViewModel loginModel = new LoginViewModel();
+    /** Registration presentation state. */
     private final SignupViewModel signupModel = new SignupViewModel();
+    /** Dashboard presentation state. */
     private final DashboardViewModel dashboardModel = new DashboardViewModel();
+    /** Board creation presentation state. */
     private final CreateBoardViewModel createModel = new CreateBoardViewModel();
+    /** Sticker search presentation state. */
     private final SearchStickerViewModel searchModel = new SearchStickerViewModel();
+    /** Coordinator for board interactions and refreshes. */
     private BoardInteractionMediator mediator;
+    /** Board screen. */
     private BoardView boardView;
+    /** Task list panel. */
     private TaskListsPanel taskLists;
+    /** Shared add and edit task form. */
     private EditTaskView editor;
+    /** Modal task editor window. */
     private JDialog editorDialog;
+    /** ID of the currently selected board. */
     private String currentBoardId;
+    /** Sticker placement and removal layer. */
     private StickerLayer stickerLayer;
+    /** Sticker shop window. */
     private ShopDialog shopDialog;
+    /** Whether the last board reload succeeded. */
     private boolean reloadSucceeded;
+    /** Controller for loading the dashboard. */
     private LoadDashboardController dashboardController;
+    /** Controller for ending the current session. */
     private LogoutController logoutController;
 
+    /**
+     * Creates a Firebase-backed application builder.
+     *
+     * @param url the configured Firebase database URL
+     */
     public AppBuilder(String url) {
         dbUrl = url.strip();
         boards = new FirebaseBoardDataAccessObject(dbUrl);
         users = new FirebaseUserDataAccessObject(dbUrl, new UserFactory());
     }
 
-    private String username() { return users.getCurrentUsername(); }
+    /**
+     * Returns the active account username.
+     *
+     * @return the current username, or null when logged out
+     */
+    private String username() {
+        return users.getCurrentUsername();
+    }
 
-    /** Builds the board screen and its mediator. */
+    /**
+     * Builds the board screen and its mediator.
+     *
+     * @return this builder
+     */
     public AppBuilder addBoardView() {
         buildBoard();
         return this;
     }
 
-    /** Builds account and dashboard screens. */
+    /**
+     * Builds account and dashboard screens.
+     *
+     * @return this builder
+     */
     public AppBuilder addAccountViews() {
         buildAccountViews();
         return this;
     }
 
-    /** Returns the assembled application window. */
+    /**
+     * Assembles the application window and selects the login screen.
+     *
+     * @return the assembled application window
+     */
     public JFrame build() {
         if (boardView == null || dashboardController == null) {
             throw new IllegalStateException("Add board and account views before building.");
@@ -102,18 +223,38 @@ public final class AppBuilder {
         return frame;
     }
 
+    /**
+     * Selects a registered view.
+     *
+     * @param name the view name
+     */
     private void show(String name) {
         navigation.setActiveViewName(name);
         navigation.firePropertyChanged();
     }
 
+    /**
+     * Wires account controllers and registers account screens.
+     */
     private void buildAccountViews() {
         dashboardController = new LoadDashboardController(new LoadDashboardInteractor(boards,
                 new LoadDashboardPresenter(dashboardModel, navigation)));
         logoutController = new LogoutController(new LogoutInteractor(users,
                 new LogoutPresenter(dashboardModel, loginModel, navigation)));
+        buildLoginView();
+        buildSignupView();
+        final CreateBoardView createView = buildCreateBoardView();
+        buildDashboardView(createView);
+    }
+
+    /**
+     * Connects login and loads the dashboard after authentication.
+     */
+    private void buildLoginView() {
         LoginPresenter loginPresenter = new LoginPresenter(loginModel, dashboardModel, navigation) {
-            @Override public void prepareSuccessView(LoginOutputData out) {
+            /** {@inheritDoc} */
+            @Override
+            public void prepareSuccessView(LoginOutputData out) {
                 loginModel.getState().setError("");
                 super.prepareSuccessView(out);
                 loadDashboard();
@@ -122,37 +263,78 @@ public final class AppBuilder {
         LoginInteractor login = new LoginInteractor(users, loginPresenter);
         LoginView loginView = new LoginView(loginModel);
         loginView.setLoginController(new LoginController(input -> {
-            try { login.execute(input); }
-            catch (RuntimeException ex) { loginPresenter.prepareFailView("Login failed: " + ex.getMessage()); }
+            try {
+                login.execute(input);
+            } catch (RuntimeException ex) {
+                loginPresenter.prepareFailView("Login failed: " + ex.getMessage());
+            }
         }));
         loginView.setGoToSignup(() -> show(SignupViewModel.VIEW_NAME));
         views.addView(loginView, loginView.getViewName());
 
+    }
+
+    /**
+     * Connects account registration and login navigation.
+     */
+    private void buildSignupView() {
         SignupPresenter signupPresenter = new SignupPresenter(signupModel, loginModel, navigation);
         SignupInteractor signup = new SignupInteractor(users, signupPresenter, new UserFactory());
         SignupView signupView = new SignupView(signupModel);
         signupView.setSignupController(new SignupController(new SignupInputBoundary() {
-            @Override public void execute(SignupInputData input) {
-                try { signup.execute(input); }
-                catch (RuntimeException ex) { signupPresenter.prepareFailView("Signup failed: " + ex.getMessage()); }
+            /** {@inheritDoc} */
+            @Override
+            public void execute(SignupInputData input) {
+                try {
+                    signup.execute(input);
+                } catch (RuntimeException ex) {
+                    signupPresenter.prepareFailView("Signup failed: " + ex.getMessage());
+                }
             }
-            @Override public void switchToLoginView() { signup.switchToLoginView(); }
+            /** {@inheritDoc} */
+            @Override
+            public void switchToLoginView() {
+                signup.switchToLoginView();
+            }
         }));
         views.addView(signupView, signupView.getViewName());
 
+    }
+
+    /**
+     * Connects board creation and opens newly created boards.
+     *
+     * @return the board creation view
+     */
+    private CreateBoardView buildCreateBoardView() {
         CreateBoardPresenter createPresenter = new CreateBoardPresenter(createModel, boardModel, navigation) {
-            @Override public void prepareSuccessView(CreateBoardOutputData out) {
+            /** {@inheritDoc} */
+            @Override
+            public void prepareSuccessView(CreateBoardOutputData out) {
                 createModel.setState(new CreateBoardState());
                 createModel.firePropertyChanged();
                 openBoard(out.getBoardId());
             }
         };
-        CreateBoardInteractor create = new CreateBoardInteractor(new CreationStorage(), createPresenter, new BoardFactory());
+        CreateBoardInteractor create = new CreateBoardInteractor(
+                new CreationStorage(), createPresenter, new BoardFactory());
         CreateBoardView createView = new CreateBoardView(createModel, new CreateBoardController(input -> {
-            try { create.execute(input); }
-            catch (RuntimeException ex) { createPresenter.prepareFailView("Board creation failed: " + ex.getMessage()); }
+            try {
+                create.execute(input);
+            } catch (RuntimeException ex) {
+                createPresenter.prepareFailView("Board creation failed: " + ex.getMessage());
+            }
         }));
         views.addView(wrap(createView, "Back to dashboard", this::loadDashboard), CreateBoardViewModel.VIEW_NAME);
+        return createView;
+    }
+
+    /**
+     * Registers dashboard navigation and logout.
+     *
+     * @param createView the board creation view
+     */
+    private void buildDashboardView(CreateBoardView createView) {
         DashboardView dashboard = new DashboardView(dashboardModel, dashboardController);
         dashboard.setNavigation(() -> {
             createView.setCurrentUsername(username());
@@ -161,6 +343,14 @@ public final class AppBuilder {
         views.addView(wrap(dashboard, "Log out", this::logout), DashboardViewModel.VIEW_NAME);
     }
 
+    /**
+     * Wraps a view with a navigation button.
+     *
+     * @param component the content to display
+     * @param label the button label
+     * @param action the navigation action
+     * @return the containing panel
+     */
     private JPanel wrap(JComponent component, String label, Runnable action) {
         JPanel panel = new JPanel(new BorderLayout());
         JButton button = new JButton(label);
@@ -172,6 +362,9 @@ public final class AppBuilder {
         return panel;
     }
 
+    /**
+     * Clears board and editor state before logging out.
+     */
     private void logout() {
         leaveBoard();
         dashboardModel.setState(new DashboardState());
@@ -181,46 +374,98 @@ public final class AppBuilder {
         logoutController.execute();
     }
 
+    /**
+     * Loads the dashboard for the authenticated user.
+     */
     private void loadDashboard() {
-        if (username() == null) { show(LoginViewModel.VIEW_NAME); return; }
+        if (username() == null) {
+            show(LoginViewModel.VIEW_NAME);
+            return;
+        }
         leaveBoard();
         dashboardModel.getState().setUsername(username());
         dashboardController.execute(username());
     }
 
+    /**
+     * Clears the active board and pending sticker placement.
+     */
     private void leaveBoard() {
         currentBoardId = null;
-        if (shopDialog != null) shopDialog.setVisible(false);
-        if (stickerLayer != null) stickerLayer.resetPendingPlacement();
+        if (shopDialog != null) {
+            shopDialog.setVisible(false);
+        }
+        if (stickerLayer != null) {
+            stickerLayer.resetPendingPlacement();
+        }
     }
 
+    /**
+     * Requests a board reload and restores the previous selection on failure.
+     *
+     * @param id the selected board ID
+     */
     private void openBoard(String id) {
-        if (username() == null) return;
+        if (username() == null) {
+            return;
+        }
         String previous = currentBoardId;
         currentBoardId = id;
         mediator.mutationSucceeded();
-        if (reloadSucceeded) show(BoardView.VIEW_NAME);
-        else currentBoardId = previous;
+        if (reloadSucceeded) {
+            show(BoardView.VIEW_NAME);
+        } else {
+            currentBoardId = previous;
+        }
     }
 
+    /**
+     * Assembles the board, task editor, sticker shop and mediator.
+     */
     private void buildBoard() {
-        CompleteTaskController complete = new CompleteTaskController(new CompleteTaskInteractor(boards,
+        final CompleteTaskController complete = buildCompleteTaskController();
+        buildTaskEditor();
+        buildStickerShop();
+        buildBoardScreen(complete);
+    }
+
+    /**
+     * Wires task completion to refresh the board after success.
+     *
+     * @return the completion controller
+     */
+    private CompleteTaskController buildCompleteTaskController() {
+        return new CompleteTaskController(new CompleteTaskInteractor(boards,
                 new CompleteTaskPresenter(boardModel) {
-                    @Override public void prepareSuccessView(CompleteTaskOutputData out) {
+                    /** {@inheritDoc} */
+                    @Override
+                    public void prepareSuccessView(CompleteTaskOutputData out) {
                         super.prepareSuccessView(out);
                         mediator.mutationSucceeded();
                     }
                 }));
+    }
+
+    /**
+     * Connects add and edit task use cases to the shared editor.
+     */
+    private void buildTaskEditor() {
         AddTaskController add = new AddTaskController(new AddTaskInteractor(boards,
                 new AddTaskPresenter(editorModel, boardModel, navigation) {
-                    @Override public void prepareSuccessView(AddTaskOutputData out) {
-                        editReset(); mediator.editorSaved();
+                    /** {@inheritDoc} */
+                    @Override
+                    public void prepareSuccessView(AddTaskOutputData out) {
+                        editReset();
+                        mediator.editorSaved();
                     }
                 }, new TaskFactory()));
         EditTaskController edit = new EditTaskController(new EditTaskInteractor(boards,
                 new EditTaskPresenter(editorModel, boardModel, navigation) {
-                    @Override public void prepareSuccessView(EditTaskOutputData out) {
-                        editReset(); mediator.editorSaved();
+                    /** {@inheritDoc} */
+                    @Override
+                    public void prepareSuccessView(EditTaskOutputData out) {
+                        editReset();
+                        mediator.editorSaved();
                     }
                 }));
         editor = new EditTaskView(editorModel, add, edit);
@@ -228,69 +473,124 @@ public final class AppBuilder {
         editorDialog.setContentPane(editor);
         editorDialog.setSize(540, 680);
 
+    }
+
+    /**
+     * Connects sticker search, placement and removal.
+     */
+    private void buildStickerShop() {
         AddStickerController addSticker = new AddStickerController(new AddStickerInteractor(boards,
                 new AddStickerPresenter(boardModel) {
-                    @Override public void prepareSuccessView(AddStickerOutputData out) {
+                    /** {@inheritDoc} */
+                    @Override
+                    public void prepareSuccessView(AddStickerOutputData out) {
                         SwingUtilities.invokeLater(() -> {
-                            if (Objects.equals(currentBoardId, out.getBoardId())) mediator.mutationSucceeded();
+                            if (Objects.equals(currentBoardId, out.getBoardId())) {
+                                mediator.mutationSucceeded();
+                            }
                         });
                     }
-                    @Override public void prepareFailView(String error) {
-                        SwingUtilities.invokeLater(() -> { if (currentBoardId != null) showError(error); });
+                    /** {@inheritDoc} */
+                    @Override
+                    public void prepareFailView(String error) {
+                        SwingUtilities.invokeLater(() -> {
+                            if (currentBoardId != null) {
+                                showError(error);
+                            }
+                        });
                     }
                 }, new PlacedStickerFactory()));
         StickerLayer layer = new StickerLayer(boardModel, addSticker, this::username);
         stickerLayer = layer;
         layer.setRemoveStickerController(new RemoveStickerController(new RemoveStickerInteractor(boards,
                 new RemoveStickerPresenter(boardModel) {
-                    @Override public void prepareSuccessView(RemoveStickerOutputData out) {
+                    /** {@inheritDoc} */
+                    @Override
+                    public void prepareSuccessView(RemoveStickerOutputData out) {
                         SwingUtilities.invokeLater(() -> {
-                            if (Objects.equals(currentBoardId, out.getBoardId())) mediator.mutationSucceeded();
+                            if (Objects.equals(currentBoardId, out.getBoardId())) {
+                                mediator.mutationSucceeded();
+                            }
                         });
                     }
-                    @Override public void prepareFailView(String error) {
-                        SwingUtilities.invokeLater(() -> { if (currentBoardId != null) showError(error); });
+                    /** {@inheritDoc} */
+                    @Override
+                    public void prepareFailView(String error) {
+                        SwingUtilities.invokeLater(() -> {
+                            if (currentBoardId != null) {
+                                showError(error);
+                            }
+                        });
                     }
                 })));
         ShopDialog shop = new ShopDialog(frame, new StickerPanel(searchModel,
                 new SearchStickerController(new SearchStickerInteractor(stickerSearch(),
                         new SearchStickerPresenter(searchModel)))), layer);
         shopDialog = shop;
+    }
+
+    /**
+     * Registers the board screen and connects mediator callbacks.
+     *
+     * @param complete the task completion controller
+     */
+    private void buildBoardScreen(CompleteTaskController complete) {
         taskLists = new TaskListsPanel(boardModel);
-        boardView = new BoardView(boardModel, new StarsShopBar(shop),
+        boardView = new BoardView(boardModel, new StarsShopBar(shopDialog),
                 new CompletionCountPanel(boardModel, new ViewCompletionCountController(
-                        new ViewCompletionCountInteractor(boards, new ViewCompletionCountPresenter(boardModel)))),
+                        new ViewCompletionCountInteractor(boards,
+                                new ViewCompletionCountPresenter(boardModel)))),
                 new FilterTasksPanel(boardModel, new FilterTasksController(new FilterTasksInteractor(
-                        new FilterTasksPresenter(boardModel), boards))), taskLists, layer,
+                        new FilterTasksPresenter(boardModel), boards))), taskLists, stickerLayer,
                 () -> mediator.addTaskRequested());
         mediator = new BoardInteractionMediator(this::openEditor,
                 id -> complete.execute(username(), currentBoardId, id),
                 () -> editorDialog.setVisible(false), this::reloadBoard,
-                () -> { if (reloadSucceeded) boardView.refresh(); });
+                () -> {
+                    if (reloadSucceeded) {
+                        boardView.refresh();
+                    }
+                });
         boardView.setTaskClickListener(mediator::editTaskRequested);
         taskLists.setTaskCompleteListener(mediator::completeTaskRequested);
         JPanel root = wrap(boardView, "Back to dashboard", this::loadDashboard);
         views.addView(root, BoardView.VIEW_NAME);
     }
 
+    /**
+     * Resets the shared task editor state.
+     */
     private void editReset() {
         editorModel.setState(new EditTaskState());
         editorModel.firePropertyChanged();
     }
 
+    /**
+     * Loads a single board snapshot and authorizes access before rendering.
+     */
     private void reloadBoard() {
         reloadSucceeded = false;
-        if (currentBoardId == null || username() == null) return;
+        if (currentBoardId == null || username() == null) {
+            return;
+        }
         // Capture one board snapshot for both the Open Board authorization and full rendering.
         final Board snapshot;
-        try { snapshot = boards.getBoard(currentBoardId); }
-        catch (RuntimeException ex) { showError("Unable to reload board."); return; }
+        try {
+            snapshot = boards.getBoard(currentBoardId);
+        } catch (RuntimeException ex) {
+            showError("Unable to reload board.");
+            return;
+        }
         new OpenBoardInteractor(id -> snapshot, new OpenBoardOutputBoundary() {
-            @Override public void prepareSuccessView(OpenBoardOutputData out) {
+            /** {@inheritDoc} */
+            @Override
+            public void prepareSuccessView(OpenBoardOutputData out) {
                 boardView.setCurrentUsername(username());
                 Set<String> completed = new HashSet<>();
                 for (Task task : snapshot.getTasks()) {
-                    if (task.isCompletedBy(username())) completed.add(task.getId());
+                    if (task.isCompletedBy(username())) {
+                        completed.add(task.getId());
+                    }
                 }
                 if (!Objects.equals(boardModel.getState().getBoardId(), snapshot.getId())) {
                     boardModel.setState(new BoardState());
@@ -300,21 +600,39 @@ public final class AppBuilder {
                 editor.setEditorContext(username(), snapshot.getId(), snapshot.getMembers().keySet());
                 reloadSucceeded = true;
             }
-            @Override public void prepareFailView(String error) { showError(error); }
+            /** {@inheritDoc} */
+            @Override
+            public void prepareFailView(String error) {
+                showError(error);
+            }
         }).execute(new OpenBoardInputData(username(), currentBoardId));
     }
 
+    /**
+     * Opens the task editor after checking board editing permissions.
+     *
+     * @param taskId the existing task ID, or null to add a task
+     */
     private void openEditor(String taskId) {
         try {
             Board board = boards.getBoard(currentBoardId);
-            if (board == null || !board.canEdit(username())) { showError("You cannot edit this board."); return; }
+            if (board == null || !board.canEdit(username())) {
+                showError("You cannot edit this board.");
+                return;
+            }
             Task task = taskId == null ? null : board.getTask(taskId);
-            if (taskId != null && task == null) { showError("Task no longer exists."); return; }
+            if (taskId != null && task == null) {
+                showError("Task no longer exists.");
+                return;
+            }
             EditTaskState state = new EditTaskState();
             if (task != null) {
-                state.setTaskId(task.getId()); state.setName(task.getName());
-                state.setDescription(task.getDescription()); state.setDeadline(task.getDeadline());
-                state.setColour(task.getColour()); state.setAssignees(new ArrayList<>(task.getAssignees()));
+                state.setTaskId(task.getId());
+                state.setName(task.getName());
+                state.setDescription(task.getDescription());
+                state.setDeadline(task.getDeadline());
+                state.setColour(task.getColour());
+                state.setAssignees(new ArrayList<>(task.getAssignees()));
                 state.setStatus(task.getStatus());
             }
             editor.setEditorContext(username(), board.getId(), board.getMembers().keySet());
@@ -323,9 +641,16 @@ public final class AppBuilder {
             editorDialog.setTitle(task == null ? "Add task" : "Edit task");
             editorDialog.setLocationRelativeTo(frame);
             editorDialog.setVisible(true);
-        } catch (RuntimeException ex) { showError("Unable to open task editor."); }
+        } catch (RuntimeException ex) {
+            showError("Unable to open task editor.");
+        }
     }
 
+    /**
+     * Publishes a board error and displays it outside the board screen.
+     *
+     * @param error the error message
+     */
     private void showError(String error) {
         boardModel.setError(error);
         boardModel.firePropertyChanged();
@@ -334,6 +659,11 @@ public final class AppBuilder {
         }
     }
 
+    /**
+     * Combines and caches sticker search providers.
+     *
+     * @return the configured sticker search gateway
+     */
     private static SearchStickerDataAccessInterface stickerSearch() {
         return new CachingStickerDataAccessObject(new CombinedStickerDataAccessObject(List.of(
                 new PixabayStickerDataAccessObject(System.getenv("PIXABAY_API_KEY")),
@@ -342,33 +672,63 @@ public final class AppBuilder {
 
     /** Bridges the existing Create Board port to Firebase without altering the shared DAO. */
     private final class CreationStorage implements CreateBoardDataAccessInterface {
-        private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
-        @Override public boolean userExists(String name) { return users.existsByUsername(name); }
-        @Override public void saveBoard(Board board) { boards.saveBoard(board); }
-        @Override public void saveInvitation(Invitation invitation) {
+        /** HTTP client for invitation persistence. */
+        private final HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(10)).build();
+        /** {@inheritDoc} */
+        @Override
+        public boolean userExists(String name) {
+            return users.existsByUsername(name);
+        }
+        /** {@inheritDoc} */
+        @Override
+        public void saveBoard(Board board) {
+            boards.saveBoard(board);
+        }
+        /** {@inheritDoc} */
+        @Override
+        public void saveInvitation(Invitation invitation) {
             String key = Base64.getUrlEncoder().withoutPadding().encodeToString(
                     invitation.getInviteeUsername().getBytes(StandardCharsets.UTF_8));
             String body = "{\"boardId\":" + quote(invitation.getBoardId()) + ",\"inviteeUsername\":"
-                    + quote(invitation.getInviteeUsername()) + ",\"permission\":" + quote(invitation.getPermission().name()) + "}";
-            HttpRequest request = HttpRequest.newBuilder(URI.create(dbUrl.strip().replaceAll("(?U)[\\s/]+$", "") + "/invitations/"
+                    + quote(invitation.getInviteeUsername()) + ",\"permission\":"
+                    + quote(invitation.getPermission().name()) + "}";
+            String baseUrl = dbUrl.strip().replaceAll("(?U)[\\s/]+$", "");
+            HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl + "/invitations/"
                     + invitation.getBoardId() + "/" + key + ".json"))
                     .timeout(Duration.ofSeconds(15)).header("Content-Type", "application/json")
                     .PUT(HttpRequest.BodyPublishers.ofString(body)).build();
             try {
-                int status = client.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
-                if (status < 200 || status >= 300) throw new DataAccessException("Invitation save failed: " + status);
+                int status = client.send(request, HttpResponse.BodyHandlers.discarding())
+                        .statusCode();
+                if (status < 200 || status >= 300) {
+                    throw new DataAccessException("Invitation save failed: " + status);
+                }
             } catch (InterruptedException ex) {
-                Thread.currentThread().interrupt(); throw new DataAccessException("Invitation save interrupted", ex);
-            } catch (java.io.IOException ex) { throw new DataAccessException("Invitation save failed", ex); }
+                Thread.currentThread().interrupt();
+                throw new DataAccessException("Invitation save interrupted", ex);
+            } catch (java.io.IOException ex) {
+                throw new DataAccessException("Invitation save failed", ex);
+            }
         }
     }
 
+    /**
+     * Escapes a string as a JSON string literal.
+     *
+     * @param value the string to escape
+     * @return the quoted JSON string
+     */
     private static String quote(String value) {
         StringBuilder result = new StringBuilder("\"");
         for (char c : value.toCharArray()) {
-            if (c == '"' || c == '\\') result.append('\\').append(c);
-            else if (c < 32) result.append(String.format("\\u%04x", (int) c));
-            else result.append(c);
+            if (c == '"' || c == '\\') {
+                result.append('\\').append(c);
+            } else if (c < 32) {
+                result.append(String.format("\\u%04x", (int) c));
+            } else {
+                result.append(c);
+            }
         }
         return result.append('"').toString();
     }
