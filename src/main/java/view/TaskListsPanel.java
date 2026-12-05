@@ -30,7 +30,13 @@ import java.util.Map;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
+import javax.swing.JScrollPane;
+import javax.swing.Scrollable;
+import java.awt.Rectangle;
 import javax.swing.JLabel;
+import javax.swing.JButton;
+import java.util.Set;
+import java.util.HashSet;
 import javax.swing.JPanel;
 
 /**
@@ -44,16 +50,32 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     /** The list a task goes in when no presenter has said which list it belongs to. */
     static final String DEFAULT_LIST = "Shared";
 
-    private static final int CARD_WIDTH = 220;
-    private static final int GAP = 16;
+    private static final int CARD_WIDTH = 270;
+    private static final int GAP = 20;
     private static final int ARC = 18;
     private static final DateTimeFormatter DEADLINE_FORMAT =
             DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
 
     private final BoardViewModel viewModel;
-    private final JPanel cards = new JPanel(new CardWrapLayout(GAP));
+    private final JPanel cards = new CardsPanel();
     private final JLabel emptyLabel = new JLabel("No tasks yet. Add one to get started!");
     private Consumer<String> taskClickListener = taskId -> { };
+    private Consumer<String> taskCompleteListener;
+    private Set<String> completedByUser = Collections.emptySet();
+    private String currentUsername;
+
+    /** Connects the independent completion action. */
+    public void setTaskCompleteListener(Consumer<String> listener) {
+        taskCompleteListener = listener;
+        redraw();
+    }
+
+    /** Updates the personal completion markers from the loaded board. */
+    public void setPersonalCompletion(String username, Set<String> completedIds) {
+        currentUsername = username;
+        completedByUser = new HashSet<>(completedIds);
+        redraw();
+    }
 
     /**
      * Creates the whiteboard.
@@ -71,7 +93,13 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
         emptyLabel.setFont(Theme.getBodyFont(Font.PLAIN, 14f));
         emptyLabel.setForeground(Theme.MUTED);
         emptyLabel.setBorder(BorderFactory.createEmptyBorder(GAP, GAP, GAP, GAP));
-        add(cards, BorderLayout.CENTER);
+        final JScrollPane scroll = new JScrollPane(cards);
+        scroll.setBorder(null);
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.getVerticalScrollBar().setUnitIncrement(18);
+        add(scroll, BorderLayout.CENTER);
         redraw();
     }
 
@@ -147,19 +175,18 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     private JPanel buildCard(String listName, List<Integer> taskIndexes, BoardState state, Color pastel) {
         final JPanel card = new RoundedCard(pastel);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
-
-        final JLabel header = new JLabel(listName + "  ·  " + taskIndexes.size());
-        header.setFont(Theme.getTitleFont(20f));
+        card.setBorder(BorderFactory.createEmptyBorder(16, 14, 14, 14));
+        final JLabel header = new JLabel("<html><div style='width:220px'>"
+                + escape(listName) + "  ·  " + taskIndexes.size() + "</div></html>");
+        header.setFont(Theme.getTitleFont(21f));
         header.setForeground(Theme.TEXT);
+        header.setBorder(BorderFactory.createEmptyBorder(0, 4, 12, 4));
+        header.setAlignmentX(LEFT_ALIGNMENT);
         card.add(header);
-
         for (int index : taskIndexes) {
             card.add(buildRow(index, state));
         }
-
-        final Dimension size = card.getPreferredSize();
-        card.setPreferredSize(new Dimension(CARD_WIDTH, size.height));
+        card.setPreferredSize(new Dimension(CARD_WIDTH, card.getPreferredSize().height));
         return card;
     }
 
@@ -167,46 +194,98 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
         final TaskStatus status = valueAt(state.getTaskStatuses(), index, TaskStatus.TO_DO);
         final LocalDate deadline = valueAt(state.getTaskDeadlines(), index, null);
         final List<String> assignees = valueAt(state.getTaskAssignees(), index, Collections.emptyList());
-
-        final JPanel row = new JPanel();
-        row.setOpaque(false);
-        row.setLayout(new BoxLayout(row, BoxLayout.Y_AXIS));
-        row.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.LINE),
-                BorderFactory.createEmptyBorder(8, 0, 6, 0)));
-
-        // Clicking a row passes the task's id on, for Complete Task to use once it exists.
         final String taskId = state.getTaskIds().get(index);
-        row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        row.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent event) {
-                taskClickListener.accept(taskId);
-            }
-        });
-
-        // Done tasks are crossed out and greyed, so finished work stays visible.
-        final String name = escape(state.getTaskNames().get(index));
-        final JLabel nameLabel = new JLabel();
-        nameLabel.setFont(Theme.getBodyFont(Font.PLAIN, 14f));
-        if (status == TaskStatus.DONE) {
-            nameLabel.setText("<html>" + marker(status) + "  <s>" + name + "</s></html>");
-            nameLabel.setForeground(Theme.MUTED);
-        } else {
-            nameLabel.setText("<html>" + marker(status) + "  " + name + "</html>");
-            nameLabel.setForeground(Theme.TEXT);
-        }
-        row.add(nameLabel);
-
+        final JPanel row = new JPanel(new BorderLayout(0, 8));
+        row.setOpaque(false);
+        row.setAlignmentX(LEFT_ALIGNMENT);
+        row.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        final JPanel body = new RoundedCard(Color.WHITE);
+        body.setLayout(new BorderLayout(0, 8));
+        body.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+        final String name = escape(valueAt(state.getTaskNames(), index, "Untitled task"));
+        final String title = status == TaskStatus.DONE ? "<s>" + name + "</s>" : name;
+        final JLabel nameLabel = new JLabel("<html><div style='width:190px'>" + title + "</div></html>");
+        nameLabel.setFont(Theme.getBodyFont(Font.BOLD, 14f));
+        nameLabel.setForeground(status == TaskStatus.DONE ? Theme.MUTED : Theme.TEXT);
+        final JPanel heading = new JPanel(new BorderLayout(8, 0));
+        heading.setOpaque(false);
+        final JLabel icon = new JLabel(marker(status));
+        icon.setFont(Theme.getBodyFont(Font.BOLD, 17f));
+        icon.setForeground(status == TaskStatus.DONE ? new Color(0x38734E) : Theme.MUTED);
+        heading.add(icon, BorderLayout.WEST);
+        heading.add(nameLabel, BorderLayout.CENTER);
+        body.add(heading, BorderLayout.NORTH);
+        final JPanel info = new JPanel(new BorderLayout(0, 5));
+        info.setOpaque(false);
+        final JLabel statusLabel = new JLabel(FilterTasksPanel.readable(status));
+        statusLabel.setForeground(status == TaskStatus.DONE ? new Color(0x38734E)
+                : status == TaskStatus.IN_PROGRESS ? new Color(0x92651F) : Theme.MUTED);
+        statusLabel.setFont(Theme.getBodyFont(Font.BOLD, 11f));
+        info.add(statusLabel, BorderLayout.NORTH);
         final String details = details(deadline, assignees);
         if (!details.isEmpty()) {
-            final JLabel detailsLabel = new JLabel(details);
-            detailsLabel.setFont(Theme.getBodyFont(Font.PLAIN, 11f));
+            final JLabel detailsLabel = new JLabel("<html><div style='width:210px'>"
+                    + escape(details) + "</div></html>");
+            detailsLabel.setFont(Theme.getBodyFont(Font.PLAIN, 12f));
             detailsLabel.setForeground(Theme.MUTED);
-            detailsLabel.setBorder(BorderFactory.createEmptyBorder(2, 18, 0, 0));
-            row.add(detailsLabel);
+            info.add(detailsLabel, BorderLayout.CENTER);
         }
+        body.add(info, BorderLayout.CENTER);
+        final boolean canEdit = taskCompleteListener == null
+                || state.getMembers().get(currentUsername) == entity.Permission.EDIT;
+        final MouseAdapter click = new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent event) {
+                if (canEdit && event.getButton() != MouseEvent.BUTTON3) {
+                    taskClickListener.accept(taskId);
+                }
+            }
+        };
+        for (Component component : new Component[]{row, body, heading, nameLabel, icon, info, statusLabel}) {
+            component.addMouseListener(click);
+            if (canEdit) component.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        }
+        if (taskCompleteListener != null) {
+            final JPanel actions = new JPanel(new java.awt.GridLayout(1, 2, 8, 0));
+            actions.setOpaque(false);
+            final JButton edit = actionButton("Edit", Color.WHITE);
+            edit.setEnabled(canEdit);
+            edit.addActionListener(event -> taskClickListener.accept(taskId));
+            final boolean completed = completedByUser.contains(taskId);
+            final JButton complete = actionButton(completed ? "✓ Done" : "Complete", Theme.MINT);
+            complete.setEnabled(!completed && currentUsername != null && assignees.contains(currentUsername));
+            complete.addActionListener(event -> taskCompleteListener.accept(taskId));
+            actions.add(edit);
+            actions.add(complete);
+            body.add(actions, BorderLayout.SOUTH);
+        }
+        row.add(body, BorderLayout.CENTER);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, row.getPreferredSize().height));
         return row;
+    }
+
+    private static JButton actionButton(String text, Color background) {
+        final JButton button = new JButton(text);
+        button.setFont(Theme.getBodyFont(Font.BOLD, 12f));
+        button.setForeground(Theme.TEXT);
+        button.setBackground(background);
+        button.setOpaque(true);
+        button.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        button.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Theme.FRAME, 1, true),
+                BorderFactory.createEmptyBorder(7, 7, 7, 7)));
+        return button;
+    }
+
+    private static final class CardsPanel extends JPanel implements Scrollable {
+        CardsPanel() { super(new CardWrapLayout(GAP)); }
+        public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }
+        public int getScrollableUnitIncrement(Rectangle r, int orientation, int direction) { return 18; }
+        public int getScrollableBlockIncrement(Rectangle r, int orientation, int direction) {
+            return Math.max(18, r.height - 18);
+        }
+        public boolean getScrollableTracksViewportWidth() { return true; }
+        public boolean getScrollableTracksViewportHeight() { return false; }
     }
 
     /**
@@ -300,7 +379,9 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
          */
         private int place(Container parent, boolean move) {
             final Insets insets = parent.getInsets();
-            final int right = Math.max(parent.getWidth() - insets.right, 1);
+            final int width = parent.getWidth() > 0 ? parent.getWidth()
+                    : parent.getParent() == null ? CARD_WIDTH + 2 * gap : parent.getParent().getWidth();
+            final int right = Math.max(width - insets.right - gap, 1);
             int x = insets.left + gap;
             int y = insets.top + gap;
             int rowHeight = 0;
@@ -312,7 +393,7 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
                     rowHeight = 0;
                 }
                 if (move) {
-                    card.setBounds(x, y, size.width, size.height);
+                    card.setBounds(x, y, Math.min(size.width, Math.max(1, right - x)), size.height);
                 }
                 x += size.width + gap;
                 rowHeight = Math.max(rowHeight, size.height);

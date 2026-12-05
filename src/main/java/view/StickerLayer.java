@@ -88,6 +88,17 @@ public class StickerLayer extends JPanel implements PropertyChangeListener, Stic
         drawStickers(viewModel.getState());
     }
 
+    /** Allows mouse events to reach tasks underneath empty portions of the sticker layer. */
+    @Override
+    public boolean contains(int x, int y) {
+        for (java.awt.Component child : getComponents()) {
+            if (child.isVisible() && child.getBounds().contains(x, y)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Turns on removing stickers: right-click a saved sticker to remove it (Use Case 3).
      *
@@ -123,18 +134,25 @@ public class StickerLayer extends JPanel implements PropertyChangeListener, Stic
     }
 
     /** Step 5: save where it was dropped (extension 4a: the default spot if it wasn't moved). */
+    /** Clears unsaved placement state when leaving a board. */
+    public void resetPendingPlacement() {
+        removePending();
+        removing = false;
+        toast.setVisible(false);
+    }
+
     private void savePending() {
         if (pendingSticker == null) {
             return;
         }
-        final BoardState state = viewModel.getState();
+        final String boardId = viewModel.getState().getBoardId();
         final int x = pendingSticker.getX();
         final int y = pendingSticker.getY();
         final String stickerId = pendingStickerId;
         final String imageUrl = pendingImageUrl;
         final String username = currentUser.get();
         showToast("Saving...", false);
-        new Thread(() -> addStickerController.execute(state.getBoardId(), username, stickerId, "",
+        new Thread(() -> addStickerController.execute(boardId, username, stickerId, "",
                 imageUrl, x, y)).start();
     }
 

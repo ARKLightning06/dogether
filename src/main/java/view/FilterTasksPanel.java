@@ -6,20 +6,26 @@ import interface_adapter.board.BoardViewModel;
 import interface_adapter.filter_tasks_by_status.FilterTasksController;
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.GridLayout;
 import java.awt.Cursor;
-import java.awt.FlowLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.ArrayList;
+import java.util.function.Consumer;
+import javax.swing.AbstractAction;
+import javax.swing.KeyStroke;
+import javax.swing.ListSelectionModel;
+import javax.swing.JScrollPane;
+import entity.Permission;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
@@ -40,10 +46,8 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
     private final JComboBox<TaskStatus> statusBox = new JComboBox<>(TaskStatus.values());
     private final JCheckBox onlyMineBox = new JCheckBox("Only my tasks");
     private final DefaultListModel<String> results = new DefaultListModel<>();
-    /** The id of each task in results, in the same order. */
     private final List<String> resultIds = new ArrayList<>();
-    private final JList<String> resultsList = new JList<>(results);
-    private Consumer<String> taskClickListener = taskId -> { };
+    private Consumer<String> taskClickListener = id -> { };
     private final JLabel countLabel = new JLabel(" ");
     private final JLabel errorLabel = new JLabel(" ");
     private String currentUsername = "";
@@ -101,23 +105,12 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
     }
 
     /**
-     * Sets what happens when a task in the results is clicked, like opening it in the editor.
+     * Connects filtered task activation to the board's task action.
      *
-     * @param listener told the id of the clicked task
+     * @param listener receives the selected task ID
      */
     public void setTaskClickListener(Consumer<String> listener) {
-        this.taskClickListener = listener;
-    }
-
-    /**
-     * Tells the click listener which task is in the given row of the results.
-     *
-     * @param row the row that was clicked
-     */
-    void clickRow(int row) {
-        if (row >= 0 && row < resultIds.size() && resultIds.get(row) != null) {
-            taskClickListener.accept(resultIds.get(row));
-        }
+        taskClickListener = java.util.Objects.requireNonNull(listener);
     }
 
     @Override
@@ -131,15 +124,10 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
         errorLabel.setText(" ");
         results.clear();
         resultIds.clear();
-        final List<String> ids = state.getVisibleTaskIds();
-        final List<String> names = state.getVisibleTaskNames();
-        for (int i = 0; i < names.size(); i++) {
-            results.addElement(names.get(i));
-            if (i < ids.size()) {
-                resultIds.add(ids.get(i));
-            } else {
-                resultIds.add(null);
-            }
+        final int size = Math.min(state.getVisibleTaskIds().size(), state.getVisibleTaskNames().size());
+        for (int i = 0; i < size; i++) {
+            resultIds.add(state.getVisibleTaskIds().get(i));
+            results.addElement(state.getVisibleTaskNames().get(i));
         }
         final int count = results.size();
         if (count == 1) {
@@ -166,7 +154,7 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
     }
 
     private JPanel buildControls() {
-        final JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        final JPanel controls = new JPanel(new GridLayout(0, 1, 0, 8));
         controls.setOpaque(false);
 
         final JLabel title = new HighlightLabel("Filter tasks");
@@ -186,21 +174,44 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
         return controls;
     }
 
-    private JList<String> buildResultsList() {
-        resultsList.setCellRenderer(new TaskRowRenderer());
-        resultsList.setBackground(Theme.WHITEBOARD);
-        resultsList.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        resultsList.addMouseListener(new MouseAdapter() {
+    private JScrollPane buildResultsList() {
+        final JList<String> list = new JList<>(results);
+        list.setCellRenderer(new TaskRowRenderer());
+        list.setBackground(Theme.WHITEBOARD);
+        list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        list.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        list.setToolTipText("Click or press Enter to edit a task");
+        list.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent event) {
-                final int row = resultsList.locationToIndex(event.getPoint());
-                // locationToIndex gives the nearest row, so check the click was really on it.
-                if (row >= 0 && resultsList.getCellBounds(row, row).contains(event.getPoint())) {
-                    clickRow(row);
+                final int index = list.locationToIndex(event.getPoint());
+                if (event.getButton() == MouseEvent.BUTTON1 && event.getClickCount() == 1
+                        && index >= 0 && list.getCellBounds(index, index).contains(event.getPoint())) {
+                    activateResult(index);
                 }
             }
         });
-        return resultsList;
+        list.getInputMap().put(KeyStroke.getKeyStroke("ENTER"), "openTask");
+        list.getActionMap().put("openTask", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                activateResult(list.getSelectedIndex());
+            }
+        });
+        final JScrollPane scroll = new JScrollPane(list);
+        scroll.setBorder(null);
+        return scroll;
+    }
+
+    private void activateResult(int index) {
+        final BoardState state = viewModel.getState();
+        if (index >= 0 && index < resultIds.size()
+                && state.getMembers().get(currentUsername) == Permission.EDIT) {
+            final String id = resultIds.get(index);
+            if (state.getTaskIds().contains(id)) {
+                taskClickListener.accept(id);
+            }
+        }
     }
 
     private JPanel buildFooter() {
@@ -251,10 +262,10 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
         public Component getListCellRendererComponent(JList<?> list, Object value, int index,
                                                       boolean isSelected, boolean cellHasFocus) {
             final JLabel row = (JLabel) super.getListCellRendererComponent(
-                    list, "•  " + value, index, isSelected, cellHasFocus);
+                    list, "•  " + value + "  ›", index, isSelected, cellHasFocus);
             row.setBorder(BorderFactory.createCompoundBorder(
                     BorderFactory.createMatteBorder(0, 0, 1, 0, Theme.LINE),
-                    BorderFactory.createEmptyBorder(8, 6, 7, 6)));
+                    BorderFactory.createEmptyBorder(11, 9, 11, 9)));
             row.setForeground(Theme.TEXT);
             row.setFont(list.getFont().deriveFont(Font.PLAIN, 14f));
             if (isSelected) {
@@ -285,5 +296,14 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
             g2.dispose();
             super.paintComponent(g);
         }
+    }
+
+    /**
+     * Activates the task at the specified result row.
+     *
+     * @param row the index of the clicked task
+     */
+    void clickRow(int row) {
+        activateResult(row);
     }
 }
