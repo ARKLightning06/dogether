@@ -4,7 +4,7 @@ import interface_adapter.board.BoardState;
 import interface_adapter.board.BoardViewModel;
 import java.awt.BorderLayout;
 import java.awt.Cursor;
-import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
@@ -32,7 +32,6 @@ public class BoardView extends JPanel implements PropertyChangeListener {
     private static final String DEFAULT_TITLE = "Board";
     private static final int MARGIN = 20;
     private static final int GAP = 14;
-    private static final int FILTER_WIDTH = 290;
 
     private final BoardViewModel viewModel;
     private final StarsShopBar starsBar;
@@ -70,7 +69,6 @@ public class BoardView extends JPanel implements PropertyChangeListener {
 
         add(buildHeader(onAddTask), BorderLayout.NORTH);
         add(buildWhiteboard(taskLists, stickerLayer), BorderLayout.CENTER);
-        add(buildFilterColumn(), BorderLayout.EAST);
         showState();
     }
 
@@ -102,7 +100,6 @@ public class BoardView extends JPanel implements PropertyChangeListener {
      */
     public void setTaskClickListener(Consumer<String> listener) {
         taskLists.setTaskClickListener(listener);
-        filterPanel.setTaskClickListener(listener);
     }
 
     @Override
@@ -139,7 +136,8 @@ public class BoardView extends JPanel implements PropertyChangeListener {
         errorLabel.setVisible(false);
         titleRow.add(errorLabel, BorderLayout.SOUTH);
 
-        // Row 2: my progress on the left, the add task button on the right.
+        // Row 2: my progress on the left, the status filter in the middle,
+        // and the add task button on the right.
         addTaskButton.setFont(Theme.getBodyFont(Font.BOLD, 13f));
         addTaskButton.setForeground(Theme.TEXT);
         addTaskButton.setBackground(Theme.MINT);
@@ -157,6 +155,10 @@ public class BoardView extends JPanel implements PropertyChangeListener {
         progressHolder.setOpaque(false);
         progressHolder.add(completionPanel, BorderLayout.WEST);
         progressRow.add(progressHolder, BorderLayout.WEST);
+        final JPanel filterHolder = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        filterHolder.setOpaque(false);
+        filterHolder.add(filterPanel);
+        progressRow.add(filterHolder, BorderLayout.CENTER);
         progressRow.add(addTaskButton, BorderLayout.EAST);
 
         final JPanel header = new JPanel(new BorderLayout(0, 10));
@@ -185,18 +187,6 @@ public class BoardView extends JPanel implements PropertyChangeListener {
             }
         });
         return whiteboard;
-    }
-
-    private JPanel buildFilterColumn() {
-        // The filter sits in its own framed column on the right.
-        filterPanel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(Theme.FRAME),
-                filterPanel.getBorder()));
-        final JPanel column = new JPanel(new BorderLayout());
-        column.setOpaque(false);
-        column.setPreferredSize(new Dimension(FILTER_WIDTH, 0));
-        column.add(filterPanel, BorderLayout.CENTER);
-        return column;
     }
 
     private void showState() {

@@ -1,6 +1,7 @@
 package interface_adapter.filter_tasks_by_status;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import interface_adapter.board.BoardState;
 import interface_adapter.board.BoardViewModel;
@@ -36,6 +37,7 @@ class FilterTasksPresenterTest {
         BoardState state = viewModel.getState();
         assertEquals(List.of("t1", "t2"), state.getVisibleTaskIds());
         assertEquals(List.of("Clean fridge", "Buy milk"), state.getVisibleTaskNames());
+        assertTrue(state.isFiltered());
         assertEquals("", state.getError());
     }
 

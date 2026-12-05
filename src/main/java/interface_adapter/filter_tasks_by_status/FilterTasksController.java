@@ -20,7 +20,7 @@ public class FilterTasksController {
      * Executes the filter tasks use case.
      * @param username the logged-in user's username
      * @param boardId the ID of the board whose tasks to filter
-     * @param status the status to filter by
+     * @param status the status to filter by, or null for every status
      * @param members the list of member usernames on the board
      */
     public void execute(String username, String boardId, TaskStatus status, List<String> members) {

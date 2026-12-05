@@ -26,12 +26,14 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -55,6 +57,10 @@ import javax.swing.plaf.basic.BasicScrollBarUI;
 public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     /** The list a task goes in when no presenter has said which list it belongs to. */
     static final String DEFAULT_LIST = "Shared";
+    /** Shown when the board has no tasks at all. */
+    static final String NO_TASKS_TEXT = "No tasks yet. Add one to get started!";
+    /** Shown when the board has tasks but none match the filter. */
+    static final String NO_MATCHES_TEXT = "No tasks match this filter.";
 
     private static final int CARD_WIDTH = 270;
     private static final int GAP = 20;
@@ -86,7 +92,7 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
 
     private final BoardViewModel viewModel;
     private final JPanel cards = new CardsPanel();
-    private final JLabel emptyLabel = new JLabel("No tasks yet. Add one to get started!");
+    private final JLabel emptyLabel = new JLabel(NO_TASKS_TEXT);
     private Consumer<String> taskClickListener = taskId -> { };
     private Consumer<String> taskCompleteListener;
     private Set<String> completedByUser = Collections.emptySet();
@@ -161,21 +167,52 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
      * Groups the board's tasks by list, keeping the order each list first appears in.
      * The lists in BoardState run parallel to taskIds; if a presenter filled taskIds but
      * not the others (for example AddTask), the task still shows, in the default list.
+     * Once a filter has run, only the tasks in visibleTaskIds are kept, so a list
+     * with no matching tasks is left out.
      *
      * @param state the board state to read
      * @return list name to the indexes of its tasks in taskIds
      */
     static Map<String, List<Integer>> groupByList(BoardState state) {
         final Map<String, List<Integer>> lists = new LinkedHashMap<>();
+        final List<String> listNames = listNameOfEachTask(state);
+        final Set<String> visible = new HashSet<>(state.getVisibleTaskIds());
+        for (int i = 0; i < listNames.size(); i++) {
+            if (!state.isFiltered() || visible.contains(state.getTaskIds().get(i))) {
+                lists.computeIfAbsent(listNames.get(i), key -> new ArrayList<>()).add(i);
+            }
+        }
+        return lists;
+    }
+
+    /**
+     * Picks a colour for each list from its place in alphabetical order, so lists
+     * next to each other get different colours, and a list keeps its colour when
+     * tasks are added, moved or filtered. Colours only shift when a list is created.
+     *
+     * @param state the board state; every list counts, even ones the filter hides
+     * @return list name to its pastel
+     */
+    static Map<String, Color> coloursByList(BoardState state) {
+        final List<String> names = new ArrayList<>(new TreeSet<>(listNameOfEachTask(state)));
+        final Map<String, Color> colours = new HashMap<>();
+        for (int i = 0; i < names.size(); i++) {
+            colours.put(names.get(i), Theme.getPastel(i));
+        }
+        return colours;
+    }
+
+    private static List<String> listNameOfEachTask(BoardState state) {
         final List<String> listNames = state.getTaskListNames();
+        final List<String> result = new ArrayList<>();
         for (int i = 0; i < state.getTaskIds().size(); i++) {
             String listName = DEFAULT_LIST;
             if (i < listNames.size() && listNames.get(i) != null && !listNames.get(i).isBlank()) {
                 listName = listNames.get(i);
             }
-            lists.computeIfAbsent(listName, key -> new ArrayList<>()).add(i);
+            result.add(listName);
         }
-        return lists;
+        return result;
     }
 
     /**
@@ -203,13 +240,16 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
         cards.removeAll();
         final Map<String, List<Integer>> lists = groupByList(state);
         if (lists.isEmpty()) {
+            if (state.isFiltered() && !state.getTaskIds().isEmpty()) {
+                emptyLabel.setText(NO_MATCHES_TEXT);
+            } else {
+                emptyLabel.setText(NO_TASKS_TEXT);
+            }
             cards.add(emptyLabel);
         }
-        int colourIndex = 0;
+        final Map<String, Color> colours = coloursByList(state);
         for (Map.Entry<String, List<Integer>> list : lists.entrySet()) {
-            cards.add(buildCard(
-                    list.getKey(), list.getValue(), state, Theme.getPastel(colourIndex)));
-            colourIndex++;
+            cards.add(buildCard(list.getKey(), list.getValue(), state, colours.get(list.getKey())));
         }
         cards.revalidate();
         repaint();
@@ -377,7 +417,7 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
      */
     private static final class CardsPanel extends JPanel implements Scrollable {
         CardsPanel() {
-            super(new CardWrapLayout(GAP));
+            super(new CardColumnLayout(GAP));
         }
 
         @Override
@@ -454,13 +494,13 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     }
 
     /**
-     * Lays the cards out left to right, starting a new row when the next card
-     * doesn't fit, with every card in a row lined up at the top.
+     * Lays the cards out in columns. Each card goes under the column that is
+     * currently shortest, so a long list doesn't leave an empty gap beside it.
      */
-    static final class CardWrapLayout implements LayoutManager {
+    static final class CardColumnLayout implements LayoutManager {
         private final int gap;
 
-        CardWrapLayout(int gap) {
+        CardColumnLayout(int gap) {
             this.gap = gap;
         }
 
@@ -491,25 +531,34 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
 
         private int place(Container parent, boolean move) {
             final Insets insets = parent.getInsets();
-            final int width = resolveWidth(parent);
-            final int right = Math.max(width - insets.right - gap, 1);
-            int x = insets.left + gap;
-            int y = insets.top + gap;
-            int rowHeight = 0;
+            final int available = resolveWidth(parent) - insets.left - insets.right - gap;
+            final int columnCount = Math.max(1, available / (CARD_WIDTH + gap));
+            final int[] columnHeights = new int[columnCount];
             for (Component card : parent.getComponents()) {
                 final Dimension size = card.getPreferredSize();
-                if (x > insets.left + gap && x + size.width > right) {
-                    x = insets.left + gap;
-                    y += rowHeight + gap;
-                    rowHeight = 0;
-                }
+                final int column = shortest(columnHeights);
                 if (move) {
-                    card.setBounds(x, y, Math.min(size.width, Math.max(1, right - x)), size.height);
+                    final int x = insets.left + gap + column * (CARD_WIDTH + gap);
+                    final int y = insets.top + gap + columnHeights[column];
+                    card.setBounds(x, y, Math.min(size.width, Math.max(1, available)), size.height);
                 }
-                x += size.width + gap;
-                rowHeight = Math.max(rowHeight, size.height);
+                columnHeights[column] += size.height + gap;
             }
-            return y + rowHeight + gap + insets.bottom;
+            int tallest = 0;
+            for (int height : columnHeights) {
+                tallest = Math.max(tallest, height);
+            }
+            return insets.top + gap + tallest + insets.bottom;
+        }
+
+        private static int shortest(int[] columnHeights) {
+            int shortest = 0;
+            for (int i = 1; i < columnHeights.length; i++) {
+                if (columnHeights[i] < columnHeights[shortest]) {
+                    shortest = i;
+                }
+            }
+            return shortest;
         }
 
         private int resolveWidth(Container parent) {
@@ -533,6 +582,8 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
 
         RoundedCard(Color fill) {
             this.fill = fill;
+            // The fill is painted by hand below; the background just records it.
+            setBackground(fill);
             setOpaque(false);
         }
 

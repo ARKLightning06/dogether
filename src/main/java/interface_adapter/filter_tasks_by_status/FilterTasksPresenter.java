@@ -19,8 +19,10 @@ public class FilterTasksPresenter implements FilterTasksOutputBoundary {
     public void prepareSuccessView(FilterTasksOutputData out) {
         // Filter results go in their own fields, so the board's full task list
         // (taskIds, taskNames and the lists parallel to them) stays untouched.
+        // The board then shows only the visible tasks; nothing is removed.
         boardViewModel.setVisibleTaskIds(out.getTaskIds());
         boardViewModel.setVisibleTaskNames(out.getTaskNames());
+        boardViewModel.setFiltered(true);
         boardViewModel.setError("");
         boardViewModel.firePropertyChanged();
     }

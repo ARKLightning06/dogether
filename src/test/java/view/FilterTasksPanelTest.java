@@ -1,6 +1,7 @@
 package view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -9,7 +10,6 @@ import entity.TaskStatus;
 import interface_adapter.board.BoardViewModel;
 import interface_adapter.filter_tasks_by_status.FilterTasksController;
 import interface_adapter.filter_tasks_by_status.FilterTasksPresenter;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -19,8 +19,8 @@ import use_case.filter_tasks_by_status.FilterTasksInputData;
 import use_case.filter_tasks_by_status.FilterTasksOutputData;
 
 /**
- * Tests that FilterTasksPanel sends the right input to the controller and shows
- * what the presenter puts in BoardViewModel.
+ * Tests that FilterTasksPanel's status buttons and checkbox send the right input
+ * to the controller, and that it shows what the presenter puts in BoardViewModel.
  */
 class FilterTasksPanelTest {
     private BoardViewModel viewModel;
@@ -44,13 +44,41 @@ class FilterTasksPanelTest {
     }
 
     @Test
-    void choosingAStatusRunsTheFilter() {
-        panel.getStatusBox().setSelectedItem(TaskStatus.DONE);
+    void allIsSelectedAtTheStart() {
+        assertNull(panel.getSelectedStatus());
+        assertTrue(isChosen(null));
+        assertFalse(isChosen(TaskStatus.TO_DO));
+    }
+
+    @Test
+    void clickingAStatusButtonRunsTheFilter() {
+        panel.getStatusButton(TaskStatus.DONE).doClick();
 
         assertEquals("mavi", lastInput.getUsername());
         assertEquals("board-1", lastInput.getBoardId());
         assertEquals(TaskStatus.DONE, lastInput.getStatus());
         assertTrue(lastInput.getMembers().isEmpty());
+        assertTrue(isChosen(TaskStatus.DONE));
+        assertFalse(isChosen(null));
+    }
+
+    @Test
+    void clickingAllSendsNoStatus() {
+        panel.getStatusButton(TaskStatus.DONE).doClick();
+
+        panel.getStatusButton(null).doClick();
+
+        assertNull(lastInput.getStatus());
+        assertTrue(isChosen(null));
+        assertFalse(isChosen(TaskStatus.DONE));
+    }
+
+    @Test
+    void thereIsOneButtonForAllAndEachStatus() {
+        assertEquals(FilterTasksPanel.ALL_LABEL, panel.getStatusButton(null).getText());
+        assertEquals("To do", panel.getStatusButton(TaskStatus.TO_DO).getText());
+        assertEquals("In progress", panel.getStatusButton(TaskStatus.IN_PROGRESS).getText());
+        assertEquals("Done", panel.getStatusButton(TaskStatus.DONE).getText());
     }
 
     @Test
@@ -61,39 +89,26 @@ class FilterTasksPanelTest {
     }
 
     @Test
-    void showsTheMatchingTasks() {
+    void onlyMyTasksKeepsTheChosenStatus() {
+        panel.getStatusButton(TaskStatus.IN_PROGRESS).doClick();
+
+        panel.getOnlyMineBox().doClick();
+
+        assertEquals(TaskStatus.IN_PROGRESS, lastInput.getStatus());
+        assertEquals(List.of("mavi"), lastInput.getMembers());
+    }
+
+    @Test
+    void showsHowManyTasksMatch() {
         final FilterTasksPresenter presenter = new FilterTasksPresenter(viewModel);
         presenter.prepareSuccessView(new FilterTasksOutputData(
                 List.of("t1", "t2"), List.of("Clean fridge", "Buy milk")));
 
-        assertEquals(2, panel.getResults().size());
-        assertEquals("Clean fridge", panel.getResults().get(0));
-        assertEquals("Buy milk", panel.getResults().get(1));
-    }
+        assertEquals("2 tasks", panel.getCountLabel().getText());
 
-    @Test
-    void clickingAResultPassesThatTasksId() {
-        final List<String> clicked = new ArrayList<>();
-        panel.setTaskClickListener(clicked::add);
-        new FilterTasksPresenter(viewModel).prepareSuccessView(new FilterTasksOutputData(
-                List.of("t1", "t2"), List.of("Clean fridge", "Buy milk")));
+        presenter.prepareSuccessView(new FilterTasksOutputData(List.of("t1"), List.of("Clean fridge")));
 
-        panel.clickRow(1);
-
-        assertEquals(List.of("t2"), clicked);
-    }
-
-    @Test
-    void clickingOutsideTheResultsDoesNothing() {
-        final List<String> clicked = new ArrayList<>();
-        panel.setTaskClickListener(clicked::add);
-        new FilterTasksPresenter(viewModel).prepareSuccessView(new FilterTasksOutputData(
-                List.of("t1"), List.of("Clean fridge")));
-
-        panel.clickRow(-1);
-        panel.clickRow(5);
-
-        assertTrue(clicked.isEmpty());
+        assertEquals("1 task", panel.getCountLabel().getText());
     }
 
     @Test
@@ -120,5 +135,9 @@ class FilterTasksPanelTest {
 
         assertNull(lastInput);
         assertEquals("Log in to filter tasks", panel.getErrorLabel().getText());
+    }
+
+    private boolean isChosen(TaskStatus status) {
+        return panel.getStatusButton(status).getForeground().equals(Theme.WHITEBOARD);
     }
 }
