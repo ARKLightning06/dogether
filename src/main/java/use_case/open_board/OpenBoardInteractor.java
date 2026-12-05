@@ -2,10 +2,8 @@ package use_case.open_board;
 
 import entity.Board;
 import entity.Task;
-import entity.TaskStatus;
 import use_case.DataAccessException;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -54,29 +52,14 @@ public class OpenBoardInteractor implements OpenBoardInputBoundary {
             return;
         }
 
-        final List<String> taskIds = new ArrayList<>();
-        final List<String> taskNames = new ArrayList<>();
-        final List<String> taskDescriptions = new ArrayList<>();
-        final List<TaskStatus> taskStatuses = new ArrayList<>();
-        final List<LocalDate> taskDeadlines = new ArrayList<>();
-        final List<List<String>> taskAssignees = new ArrayList<>();
-        final List<String> taskColours = new ArrayList<>();
-
+        final List<OpenBoardTaskData> tasks = new ArrayList<>();
         for (Task task : board.getTasks()) {
-            taskIds.add(task.getId());
-            taskNames.add(task.getName());
-            taskDescriptions.add(task.getDescription());
-            taskStatuses.add(task.getStatus());
-            taskDeadlines.add(task.getDeadline());
-            taskAssignees.add(task.getAssignees());
-            taskColours.add(task.getColour());
+            tasks.add(new OpenBoardTaskData(task.getId(), task.getName(), task.getDescription(),
+                    task.getDeadline(), task.getStatus(), task.getAssignees(), task.getColour()));
         }
 
         final OpenBoardOutputData outputData = new OpenBoardOutputData(
-                board.getId(), board.getTitle(),
-                taskIds, taskNames, taskDescriptions, taskDeadlines,
-                taskStatuses, taskAssignees, taskColours,
-                board.getMembers());
+                board.getId(), board.getTitle(), tasks, board.getMembers());
         presenter.prepareSuccessView(outputData);
     }
 }
