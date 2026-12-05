@@ -4,12 +4,15 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import entity.Permission;
 import interface_adapter.board.BoardViewModel;
 import interface_adapter.filter_tasks_by_status.FilterTasksController;
 import interface_adapter.filter_tasks_by_status.FilterTasksPresenter;
 import interface_adapter.view_completion_count.ViewCompletionCountController;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import use_case.filter_tasks_by_status.FilterTasksInputData;
@@ -93,12 +96,25 @@ class BoardViewTest {
         assertFalse(boardView.getErrorLabel().isVisible());
     }
 
+    /**
+     * Tests that clicking an editable filtered task invokes
+     * the board's task click listener.
+     */
     @Test
     void taskClickListenerAlsoWorksForFilterResults() {
         final List<String> clicked = new ArrayList<>();
+
+        boardView.setCurrentUsername("mavi");
+
+        viewModel.setMembers(Map.of("mavi", Permission.EDIT));
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Buy milk"));
+
         boardView.setTaskClickListener(clicked::add);
+
         new FilterTasksPresenter(viewModel).prepareSuccessView(
-                new FilterTasksOutputData(List.of("t1"), List.of("Buy milk")));
+                new FilterTasksOutputData(
+                        List.of("t1"), List.of("Buy milk")));
 
         filter.clickRow(0);
 

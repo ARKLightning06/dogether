@@ -8,49 +8,36 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The details of the opened board, for the presenter. The task lists are parallel:
+ * The details of the opened board, for the presenter. The task getters return parallel lists:
  * index i in every list is about the same task.
  */
 public class OpenBoardOutputData {
     private final String boardId;
     private final String title;
-    private final List<String> taskIds;
-    private final List<String> taskNames;
-    private final List<String> taskDescriptions;
-    private final List<LocalDate> taskDeadlines;
-    private final List<TaskStatus> taskStatuses;
-    private final List<List<String>> taskAssignees;
-    private final List<String> taskColours;
+    private final List<OpenBoardTaskData> tasks;
     private final Map<String, Permission> members;
+    private final List<OpenBoardStickerData> stickers;
+    private final int stars;
 
     /**
      * Creates the output data.
      *
      * @param boardId the id of the board
      * @param title the board's title
-     * @param taskIds the ids of the board's tasks
-     * @param taskNames each task's name
-     * @param taskDescriptions each task's description
-     * @param taskDeadlines each task's deadline, or null if it has none
-     * @param taskStatuses each task's status
-     * @param taskAssignees the usernames assigned to each task
-     * @param taskColours each task's colour
+     * @param tasks the details of each task on the board, in board order
      * @param members the board's members and whether they can edit or only view
+     * @param stickers the stickers placed on the board
+     * @param stars the board stars left to spend (finished tasks minus stickers placed)
      */
-    public OpenBoardOutputData(String boardId, String title, List<String> taskIds, List<String> taskNames,
-                               List<String> taskDescriptions, List<LocalDate> taskDeadlines,
-                               List<TaskStatus> taskStatuses, List<List<String>> taskAssignees,
-                               List<String> taskColours, Map<String, Permission> members) {
+    public OpenBoardOutputData(String boardId, String title, List<OpenBoardTaskData> tasks,
+                               Map<String, Permission> members, List<OpenBoardStickerData> stickers,
+                               int stars) {
         this.boardId = boardId;
         this.title = title;
-        this.taskIds = taskIds;
-        this.taskNames = taskNames;
-        this.taskDescriptions = taskDescriptions;
-        this.taskDeadlines = taskDeadlines;
-        this.taskStatuses = taskStatuses;
-        this.taskAssignees = taskAssignees;
-        this.taskColours = taskColours;
+        this.tasks = new ArrayList<>(tasks);
         this.members = members;
+        this.stickers = new ArrayList<>(stickers);
+        this.stars = stars;
     }
 
     /**
@@ -77,7 +64,11 @@ public class OpenBoardOutputData {
      * @return the task ids
      */
     public List<String> getTaskIds() {
-        return List.copyOf(taskIds);
+        final List<String> ids = new ArrayList<>();
+        for (OpenBoardTaskData task : tasks) {
+            ids.add(task.getId());
+        }
+        return ids;
     }
 
     /**
@@ -86,7 +77,11 @@ public class OpenBoardOutputData {
      * @return the task names
      */
     public List<String> getTaskNames() {
-        return List.copyOf(taskNames);
+        final List<String> names = new ArrayList<>();
+        for (OpenBoardTaskData task : tasks) {
+            names.add(task.getName());
+        }
+        return names;
     }
 
     /**
@@ -95,7 +90,11 @@ public class OpenBoardOutputData {
      * @return the task descriptions
      */
     public List<String> getTaskDescriptions() {
-        return new ArrayList<>(taskDescriptions);
+        final List<String> descriptions = new ArrayList<>();
+        for (OpenBoardTaskData task : tasks) {
+            descriptions.add(task.getDescription());
+        }
+        return descriptions;
     }
 
     /**
@@ -104,7 +103,11 @@ public class OpenBoardOutputData {
      * @return the task deadlines
      */
     public List<LocalDate> getTaskDeadlines() {
-        return new ArrayList<>(taskDeadlines);
+        final List<LocalDate> deadlines = new ArrayList<>();
+        for (OpenBoardTaskData task : tasks) {
+            deadlines.add(task.getDeadline());
+        }
+        return deadlines;
     }
 
     /**
@@ -113,7 +116,11 @@ public class OpenBoardOutputData {
      * @return the task statuses
      */
     public List<TaskStatus> getTaskStatuses() {
-        return List.copyOf(taskStatuses);
+        final List<TaskStatus> statuses = new ArrayList<>();
+        for (OpenBoardTaskData task : tasks) {
+            statuses.add(task.getStatus());
+        }
+        return statuses;
     }
 
     /**
@@ -122,7 +129,11 @@ public class OpenBoardOutputData {
      * @return the task assignees
      */
     public List<List<String>> getTaskAssignees() {
-        return new ArrayList<>(taskAssignees);
+        final List<List<String>> assignees = new ArrayList<>();
+        for (OpenBoardTaskData task : tasks) {
+            assignees.add(task.getAssignees());
+        }
+        return assignees;
     }
 
     /**
@@ -131,7 +142,11 @@ public class OpenBoardOutputData {
      * @return the task colours
      */
     public List<String> getTaskColours() {
-        return new ArrayList<>(taskColours);
+        final List<String> colours = new ArrayList<>();
+        for (OpenBoardTaskData task : tasks) {
+            colours.add(task.getColour());
+        }
+        return colours;
     }
 
     /**
@@ -143,4 +158,21 @@ public class OpenBoardOutputData {
         return Map.copyOf(members);
     }
 
+    /**
+     * Returns the stickers placed on the board.
+     *
+     * @return a copy of the stickers, in the order they were placed
+     */
+    public List<OpenBoardStickerData> getStickers() {
+        return new ArrayList<>(stickers);
+    }
+
+    /**
+     * Returns the board stars left to spend on stickers.
+     *
+     * @return the stars
+     */
+    public int getStars() {
+        return stars;
+    }
 }

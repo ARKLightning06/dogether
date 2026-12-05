@@ -1,11 +1,11 @@
 package use_case.open_board;
 
 import entity.Board;
+import entity.PlacedSticker;
 import entity.Task;
 import entity.TaskStatus;
 import use_case.DataAccessException;
 
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -54,29 +54,27 @@ public class OpenBoardInteractor implements OpenBoardInputBoundary {
             return;
         }
 
-        final List<String> taskIds = new ArrayList<>();
-        final List<String> taskNames = new ArrayList<>();
-        final List<String> taskDescriptions = new ArrayList<>();
-        final List<TaskStatus> taskStatuses = new ArrayList<>();
-        final List<LocalDate> taskDeadlines = new ArrayList<>();
-        final List<List<String>> taskAssignees = new ArrayList<>();
-        final List<String> taskColours = new ArrayList<>();
-
+        final List<OpenBoardTaskData> tasks = new ArrayList<>();
+        int finishedTasks = 0;
         for (Task task : board.getTasks()) {
-            taskIds.add(task.getId());
-            taskNames.add(task.getName());
-            taskDescriptions.add(task.getDescription());
-            taskStatuses.add(task.getStatus());
-            taskDeadlines.add(task.getDeadline());
-            taskAssignees.add(task.getAssignees());
-            taskColours.add(task.getColour());
+            tasks.add(new OpenBoardTaskData(task.getId(), task.getName(), task.getDescription(),
+                    task.getDeadline(), task.getStatus(), task.getAssignees(), task.getColour()));
+            if (task.getStatus() == TaskStatus.DONE) {
+                finishedTasks++;
+            }
         }
 
-        final OpenBoardOutputData outputData = new OpenBoardOutputData(
-                board.getId(), board.getTitle(),
-                taskIds, taskNames, taskDescriptions, taskDeadlines,
-                taskStatuses, taskAssignees, taskColours,
-                board.getMembers());
+        final List<OpenBoardStickerData> stickers = new ArrayList<>();
+        for (PlacedSticker sticker : board.getStickers()) {
+            stickers.add(new OpenBoardStickerData(sticker.getPlacementId(),
+                    sticker.getSticker().getImageUrl(), sticker.getX(), sticker.getY()));
+        }
+
+        // One finished task earns one star, and each sticker on the board spent one.
+        final int stars = Math.max(0, finishedTasks - stickers.size());
+
+        final OpenBoardOutputData outputData = new OpenBoardOutputData(board.getId(), board.getTitle(),
+                tasks, board.getMembers(), stickers, stars);
         presenter.prepareSuccessView(outputData);
     }
 }
