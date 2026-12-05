@@ -18,11 +18,6 @@ import use_case.remove_sticker.RemoveStickerDataAccessInterface;
 import use_case.view_completion_count.ViewCompletionCountDataAccessInterface;
 import use_case.load_dashboard.LoadDashboardDataAccessInterface;
 
-import java.util.HashMap;
-import java.util.Map;
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * Keeps boards in memory. Used for tests and for running the app without Firebase.
  */

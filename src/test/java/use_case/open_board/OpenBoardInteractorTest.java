@@ -5,10 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 import entity.Board;
 import entity.Permission;
+import entity.PlacedSticker;
+import entity.Sticker;
 import entity.Task;
 import entity.TaskFactory;
 import entity.TaskStatus;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,6 +59,37 @@ class OpenBoardInteractorTest {
         assertEquals(List.of(List.of("vida")), output.getTaskAssignees());
         assertEquals(List.of("#F9D5E2"), output.getTaskColours());
         assertEquals(Permission.EDIT, output.getMembers().get("vida"));
+    }
+
+    /** The board's stickers come through, and stars are finished tasks minus stickers placed. */
+    @Test
+    void boardWithStickers_showsStickersAndStarsLeft() {
+        // Arrange: 3 tasks, 2 finished, and 1 sticker already bought
+        final Board board = new Board("b1", "Family Chores", "vida");
+        final TaskFactory factory = new TaskFactory();
+        final Task dishes = factory.create("Wash dishes", "", null, "#F9D5E2", List.of("vida"));
+        final Task trash = factory.create("Take out trash", "", null, "#C9EEDD", List.of("vida"));
+        board.addTask(dishes);
+        board.addTask(trash);
+        board.addTask(factory.create("Tidy pantry", "", null, "#FBE3B2", List.of("vida")));
+        dishes.markCompleteBy("vida");
+        trash.markCompleteBy("vida");
+        board.addSticker(new PlacedSticker("p1", new Sticker("s1", "Heart", "https://img/heart.png"),
+                40, 60, "vida"));
+        dataAccess.saveBoard(board);
+
+        // Act
+        interactor.execute(new OpenBoardInputData("vida", "b1"));
+
+        // Assert
+        final OpenBoardOutputData output = presenter.outputData;
+        assertEquals(1, output.getStickers().size());
+        final OpenBoardStickerData sticker = output.getStickers().get(0);
+        assertEquals("p1", sticker.getPlacementId());
+        assertEquals("https://img/heart.png", sticker.getImageUrl());
+        assertEquals(40, sticker.getX());
+        assertEquals(60, sticker.getY());
+        assertEquals(1, output.getStars());
     }
 
     /** A board with no tasks opens with empty task lists. */
