@@ -8,6 +8,7 @@ import entity.Board;
 import entity.Permission;
 import entity.Task;
 import entity.TaskFactory;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -144,5 +145,44 @@ class LoadDashboardInteractorTest {
         assertEquals(List.of("Take out trash", "Buy milk"), output.getPreviewTasks().get(0));
         assertTrue(output.getMemberNames().get(0).contains("vida"));
         assertTrue(output.getMemberNames().get(0).contains("mavi"));
+    }
+
+    /** The card's "next up" is the unfinished task with the earliest deadline; done tasks don't count. */
+    @Test
+    void execute_nextTaskIsTheEarliestUnfinishedDeadline() {
+        // Arrange
+        Board chores = new Board("b1", "Family Chores", "vida");
+        TaskFactory factory = new TaskFactory();
+        Task bills = factory.create("Pay bills", "", LocalDate.of(2026, 12, 1), "#F9D5E2", List.of("vida"));
+        chores.addTask(bills);
+        chores.addTask(factory.create("Buy gifts", "", LocalDate.of(2026, 12, 15), "#C9EEDD", List.of("vida")));
+        chores.addTask(factory.create("Take out trash", "", LocalDate.of(2026, 12, 8), "#FBE3B2", List.of("vida")));
+        chores.addTask(factory.create("Tidy pantry", "", null, "#DEDAFB", List.of("vida")));
+        bills.markCompleteBy("vida");
+        FakePresenter presenter = new FakePresenter();
+        LoadDashboardInteractor interactor =
+                new LoadDashboardInteractor(new FakeDataAccess(List.of(chores)), presenter);
+
+        // Act
+        interactor.execute(new LoadDashboardInputData("vida"));
+
+        // Assert
+        assertEquals(List.of("Take out trash"), presenter.successData.getNextTaskNames());
+        assertEquals(LocalDate.of(2026, 12, 8), presenter.successData.getNextDeadlines().get(0));
+    }
+
+    /** A board with no deadlines has no "next up". */
+    @Test
+    void execute_noDeadlines_nextTaskIsEmpty() {
+        Board chores = new Board("b1", "Family Chores", "vida");
+        chores.addTask(new TaskFactory().create("Tidy pantry", "", null, "#DEDAFB", List.of("vida")));
+        FakePresenter presenter = new FakePresenter();
+        LoadDashboardInteractor interactor =
+                new LoadDashboardInteractor(new FakeDataAccess(List.of(chores)), presenter);
+
+        interactor.execute(new LoadDashboardInputData("vida"));
+
+        assertEquals(List.of(""), presenter.successData.getNextTaskNames());
+        assertNull(presenter.successData.getNextDeadlines().get(0));
     }
 }

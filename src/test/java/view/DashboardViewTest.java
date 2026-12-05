@@ -8,6 +8,12 @@ import interface_adapter.ViewManagerModel;
 import interface_adapter.dashboard.DashboardViewModel;
 import interface_adapter.load_dashboard.LoadDashboardController;
 import interface_adapter.load_dashboard.LoadDashboardPresenter;
+import java.awt.Component;
+import java.awt.event.MouseEvent;
+import java.awt.event.MouseListener;
+import java.util.ArrayList;
+import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,15 +40,18 @@ class DashboardViewTest {
     }
 
     @Test
-    void boardsShowInTheList() {
+    void boardsShowAsCards() {
         presenter.prepareSuccessView(new LoadDashboardOutputData(
                 List.of("b1", "b2"), List.of("Family Chores", "Study Group"),
                 List.of(1, 0), List.of(3, 2), List.of(1, 0),
                 List.of(List.of("Milk"), List.of("Read ch. 4")),
-                List.of(List.of("vida"), List.of("vida", "mavi"))));
+                List.of(List.of("vida"), List.of("vida", "mavi")),
+                List.of("Milk", ""), Arrays.asList(LocalDate.of(2026, 12, 8), null)));
 
-        assertEquals(2, view.getBoardListModel().getSize());
-        assertEquals("Family Chores", view.getBoardListModel().getElementAt(0));
+        // 2 board cards, then the New board card
+        assertEquals(3, view.getCardsPanel().getComponentCount());
+        assertTrue(view.getCardsPanel().getComponent(0) instanceof BoardCard);
+        assertTrue(view.getCardsPanel().getComponent(1) instanceof BoardCard);
         assertFalse(view.getEmptyLabel().isVisible());
         assertFalse(view.getErrorLabel().isVisible());
     }
@@ -50,9 +59,10 @@ class DashboardViewTest {
     @Test
     void noBoardsShowsTheEmptyMessage() {
         presenter.prepareSuccessView(new LoadDashboardOutputData(List.of(), List.of(), List.of(), List.of(),
-                List.of(), List.of(), List.of()));
+                List.of(), List.of(), List.of(), List.of(), List.of()));
 
-        assertEquals(0, view.getBoardListModel().getSize());
+        // only the New board card
+        assertEquals(1, view.getCardsPanel().getComponentCount());
         assertTrue(view.getEmptyLabel().isVisible());
         assertFalse(view.getTryAgainButton().isVisible());
     }
@@ -74,5 +84,34 @@ class DashboardViewTest {
         view.getTryAgainButton().doClick();
 
         assertEquals("vida", lastInput.getUsername());
+    }
+
+    /** Clicking a board's card opens that board, and clicking the last card starts a new board. */
+    @Test
+    void clickingCardsOpensTheBoardOrCreatesOne() {
+        final List<String> opened = new ArrayList<>();
+        final List<String> created = new ArrayList<>();
+        view.setNavigation(() -> created.add("new"), opened::add);
+        presenter.prepareSuccessView(new LoadDashboardOutputData(
+                List.of("b1", "b2"), List.of("Family Chores", "Study Group"),
+                List.of(1, 0), List.of(3, 2), List.of(1, 0),
+                List.of(List.of("Milk"), List.of("Read ch. 4")),
+                List.of(List.of("vida"), List.of("vida", "mavi")),
+                List.of("Milk", ""), Arrays.asList(LocalDate.of(2026, 12, 8), null)));
+
+        click(view.getCardsPanel().getComponent(1));
+        click(view.getCardsPanel().getComponent(2));
+
+        assertEquals(List.of("b2"), opened);
+        assertEquals(List.of("new"), created);
+    }
+
+    /** Sends a mouse click to a component, the way Swing does when the user clicks it. */
+    private static void click(Component component) {
+        final MouseEvent event = new MouseEvent(component, MouseEvent.MOUSE_CLICKED,
+                System.currentTimeMillis(), 0, 5, 5, 1, false);
+        for (MouseListener listener : component.getMouseListeners()) {
+            listener.mouseClicked(event);
+        }
     }
 }

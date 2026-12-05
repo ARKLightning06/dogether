@@ -42,6 +42,8 @@ public class LoadDashboardPresenter implements LoadDashboardOutputBoundary {
         dashboardState.setBoardStars(outputData.getBoardStars());
         dashboardState.setPreviewTasks(outputData.getPreviewTasks());
         dashboardState.setMemberNames(outputData.getMemberNames());
+        dashboardState.setNextTaskNames(outputData.getNextTaskNames());
+        dashboardState.setNextDeadlines(outputData.getNextDeadlines());
         dashboardState.setError("");
         dashboardViewModel.firePropertyChanged();
 
@@ -66,6 +68,8 @@ public class LoadDashboardPresenter implements LoadDashboardOutputBoundary {
         dashboardState.setBoardStars(new ArrayList<>());
         dashboardState.setPreviewTasks(new ArrayList<>());
         dashboardState.setMemberNames(new ArrayList<>());
+        dashboardState.setNextTaskNames(new ArrayList<>());
+        dashboardState.setNextDeadlines(new ArrayList<>());
         dashboardViewModel.firePropertyChanged();
 
         viewManagerModel.setActiveViewName(DashboardViewModel.VIEW_NAME);

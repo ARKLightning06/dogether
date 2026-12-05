@@ -1,5 +1,6 @@
 package interface_adapter.dashboard;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,6 +17,8 @@ public class DashboardState {
     private List<Integer> boardStars = new ArrayList<>();
     private List<List<String>> memberNames = new ArrayList<>();
     private List<List<String>> previewTasks = new ArrayList<>();
+    private List<String> nextTaskNames = new ArrayList<>();
+    private List<LocalDate> nextDeadlines = new ArrayList<>();
 
     //the getters
 
@@ -92,4 +95,19 @@ public class DashboardState {
         this.previewTasks = previewTasks;
     }
 
+    public List<String> getNextTaskNames() {
+        return nextTaskNames;
+    }
+
+    public void setNextTaskNames(List<String> nextTaskNames) {
+        this.nextTaskNames = nextTaskNames;
+    }
+
+    public List<LocalDate> getNextDeadlines() {
+        return nextDeadlines;
+    }
+
+    public void setNextDeadlines(List<LocalDate> nextDeadlines) {
+        this.nextDeadlines = nextDeadlines;
+    }
 }

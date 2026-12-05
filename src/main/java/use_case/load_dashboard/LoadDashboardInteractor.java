@@ -1,6 +1,7 @@
 package use_case.load_dashboard;
 
 import entity.Board;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -53,6 +54,8 @@ public class LoadDashboardInteractor implements LoadDashboardInputBoundary {
         final List<Integer> boardStars = new ArrayList<>();
         final List<List<String>> previewTasks = new ArrayList<>();
         final List<List<String>> memberNames = new ArrayList<>();
+        final List<String> nextTaskNames = new ArrayList<>();
+        final List<LocalDate> nextDeadlines = new ArrayList<>();
         for (Board board : boards) {
             boardIds.add(board.getId());
             boardTitles.add(board.getTitle());
@@ -74,10 +77,38 @@ public class LoadDashboardInteractor implements LoadDashboardInputBoundary {
             boardStars.add(Math.max(0, done - board.getStickers().size()));
             previewTasks.add(preview);
             memberNames.add(new ArrayList<>(board.getMembers().keySet()));
+
+            final Task next = nextTask(board);
+            if (next == null) {
+                nextTaskNames.add("");
+                nextDeadlines.add(null);
+            } else {
+                nextTaskNames.add(next.getName());
+                nextDeadlines.add(next.getDeadline());
+            }
         }
 
         final LoadDashboardOutputData outputData = new LoadDashboardOutputData(boardIds, boardTitles,
-                doneCounts, totalCounts, boardStars, previewTasks, memberNames);
+                doneCounts, totalCounts, boardStars, previewTasks, memberNames, nextTaskNames, nextDeadlines);
         presenter.prepareSuccessView(outputData);
+    }
+
+    /**
+     * Finds the unfinished task with the earliest deadline, which the card shows as "next up".
+     *
+     * @param board the board to look in
+     * @return that task, or null if no unfinished task has a deadline
+     */
+    private static Task nextTask(Board board) {
+        Task next = null;
+        for (Task task : board.getTasks()) {
+            if (task.getStatus() == TaskStatus.DONE || task.getDeadline() == null) {
+                continue;
+            }
+            if (next == null || task.getDeadline().isBefore(next.getDeadline())) {
+                next = task;
+            }
+        }
+        return next;
     }
 }

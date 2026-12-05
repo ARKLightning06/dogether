@@ -9,6 +9,8 @@ import interface_adapter.ViewManagerModel;
 import use_case.load_dashboard.LoadDashboardOutputData;
 
 import org.junit.jupiter.api.Test;
+import java.time.LocalDate;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -26,7 +28,8 @@ public class LoadDashboardPresenterTest {
                 List.of("b1", "b2"), List.of("Madoka vs Goku", "Top 50 Manhwas"),
                 List.of(1, 0), List.of(3, 2), List.of(1, 0),
                 List.of(List.of("Rank the fights"), List.of("Read ch. 4")),
-                List.of(List.of("vida"), List.of("vida", "mavi")));
+                List.of(List.of("vida"), List.of("vida", "mavi")),
+                List.of("Milk", ""), Arrays.asList(LocalDate.of(2026, 12, 8), null));
 
         presenter.prepareSuccessView(outputData);
 
@@ -38,6 +41,8 @@ public class LoadDashboardPresenterTest {
         assertEquals(List.of(1, 0), state.getBoardStars());
         assertEquals(List.of("Read ch. 4"), state.getPreviewTasks().get(1));
         assertEquals(List.of("vida", "mavi"), state.getMemberNames().get(1));
+        assertEquals(List.of("Milk", ""), state.getNextTaskNames());
+        assertEquals(LocalDate.of(2026, 12, 8), state.getNextDeadlines().get(0));
         assertEquals("", state.getError());
         assertEquals(DashboardViewModel.VIEW_NAME, viewManagerModel.getActiveViewName());
     }

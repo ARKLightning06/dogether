@@ -1,5 +1,7 @@
 package use_case.load_dashboard;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -14,6 +16,8 @@ public class LoadDashboardOutputData {
     private final List<Integer> boardStars;
     private final List<List<String>> previewTasks;
     private final List<List<String>> memberNames;
+    private final List<String> nextTaskNames;
+    private final List<LocalDate> nextDeadlines;
 
     /**
      * Creates the output data.
@@ -25,10 +29,13 @@ public class LoadDashboardOutputData {
      * @param boardStars the stars each board has left to spend on stickers
      * @param previewTasks up to 3 unfinished task names for each board
      * @param memberNames the usernames of each board's members
+     * @param nextTaskNames the unfinished task with the earliest deadline on each board, or "" if none
+     * @param nextDeadlines that task's deadline, or null if none
      */
     public LoadDashboardOutputData(List<String> boardIds, List<String> boardTitles, List<Integer> doneCounts,
                                    List<Integer> totalCounts, List<Integer> boardStars,
-                                   List<List<String>> previewTasks, List<List<String>> memberNames) {
+                                   List<List<String>> previewTasks, List<List<String>> memberNames,
+                                   List<String> nextTaskNames, List<LocalDate> nextDeadlines) {
         this.boardIds = boardIds;
         this.boardTitles = boardTitles;
         this.doneCounts = doneCounts;
@@ -36,6 +43,8 @@ public class LoadDashboardOutputData {
         this.boardStars = boardStars;
         this.previewTasks = previewTasks;
         this.memberNames = memberNames;
+        this.nextTaskNames = nextTaskNames;
+        this.nextDeadlines = nextDeadlines;
     }
 
     /**
@@ -99,5 +108,23 @@ public class LoadDashboardOutputData {
      */
     public List<List<String>> getMemberNames() {
         return List.copyOf(memberNames);
+    }
+
+    /**
+     * Returns the unfinished task with the earliest deadline on each board, or "" if a board has none.
+     *
+     * @return a copy of the next task names
+     */
+    public List<String> getNextTaskNames() {
+        return List.copyOf(nextTaskNames);
+    }
+
+    /**
+     * Returns the deadline of each board's next task, or null if a board has none.
+     *
+     * @return a copy of the next deadlines (it can hold nulls, so it isn't List.copyOf)
+     */
+    public List<LocalDate> getNextDeadlines() {
+        return new ArrayList<>(nextDeadlines);
     }
 }
