@@ -106,6 +106,32 @@ class DashboardViewTest {
         assertEquals(List.of("new"), created);
     }
 
+    /** Typing in the search box only shows the boards whose title matches, plus the New board card. */
+    @Test
+    void searchShowsOnlyMatchingBoards() {
+        presenter.prepareSuccessView(new LoadDashboardOutputData(
+                List.of("b1", "b2"), List.of("Family Chores", "Study Group"),
+                List.of(1, 0), List.of(3, 2), List.of(1, 0),
+                List.of(List.of("Milk"), List.of("Read ch. 4")),
+                List.of(List.of("vida"), List.of("vida", "mavi")),
+                List.of("Milk", ""), Arrays.asList(LocalDate.of(2026, 12, 8), null)));
+
+        view.getSearchField().setText("study");
+
+        assertEquals(2, view.getCardsPanel().getComponentCount());
+    }
+
+    /** Sign out runs whatever the app gave it. */
+    @Test
+    void signOutRunsTheSignOutAction() {
+        final List<String> signedOut = new ArrayList<>();
+        view.setOnSignOut(() -> signedOut.add("vida"));
+
+        view.getSignOutButton().doClick();
+
+        assertEquals(List.of("vida"), signedOut);
+    }
+
     /** Sends a mouse click to a component, the way Swing does when the user clicks it. */
     private static void click(Component component) {
         final MouseEvent event = new MouseEvent(component, MouseEvent.MOUSE_CLICKED,

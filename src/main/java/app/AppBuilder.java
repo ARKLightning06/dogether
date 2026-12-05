@@ -341,7 +341,8 @@ public final class AppBuilder {
             createView.setCurrentUsername(username());
             show(CreateBoardViewModel.VIEW_NAME);
         }, this::openBoard);
-        views.addView(wrap(dashboard, "Log out", this::logout), DashboardViewModel.VIEW_NAME);
+        dashboard.setOnSignOut(this::logout);
+        views.addView(dashboard, DashboardViewModel.VIEW_NAME);
     }
 
     /**
