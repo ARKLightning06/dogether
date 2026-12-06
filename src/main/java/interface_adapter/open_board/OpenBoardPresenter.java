@@ -44,7 +44,8 @@ public class OpenBoardPresenter implements OpenBoardOutputBoundary {
         boardViewModel.setTitle(outputData.getTitle());
         boardViewModel.setTaskIds(outputData.getTaskIds());
         boardViewModel.setTaskNames(outputData.getTaskNames());
-        boardViewModel.setTaskListNames(listNames(outputData.getTaskAssignees()));
+        boardViewModel.setTaskListNames(listNames(outputData.getTaskListNames(),
+                outputData.getTaskAssignees()));
         boardViewModel.setTaskDeadlines(outputData.getTaskDeadlines());
         boardViewModel.setTaskStatuses(outputData.getTaskStatuses());
         boardViewModel.setTaskAssignees(outputData.getTaskAssignees());
@@ -67,13 +68,19 @@ public class OpenBoardPresenter implements OpenBoardOutputBoundary {
     }
 
     /**
-     * Names the list each task goes in: a task with one person is in that person's list,
-     * and a task with several people (or nobody) is shared.
+     * Names the list each task goes in: the list chosen for it if there is one, otherwise
+     * a task with one person is in that person's list, a task with nobody is in Unassigned
+     * and a task with several people is shared.
      */
-    private static List<String> listNames(List<List<String>> taskAssignees) {
+    private static List<String> listNames(List<String> chosenNames, List<List<String>> taskAssignees) {
         final List<String> names = new ArrayList<>();
-        for (List<String> assignees : taskAssignees) {
-            if (assignees.size() == 1) {
+        for (int i = 0; i < taskAssignees.size(); i++) {
+            final List<String> assignees = taskAssignees.get(i);
+            if (i < chosenNames.size() && chosenNames.get(i) != null) {
+                names.add(chosenNames.get(i));
+            } else if (assignees.isEmpty()) {
+                names.add("Unassigned");
+            } else if (assignees.size() == 1) {
                 names.add(assignees.get(0) + "'s list");
             } else {
                 names.add("Shared");

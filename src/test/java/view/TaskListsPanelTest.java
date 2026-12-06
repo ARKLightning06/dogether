@@ -317,6 +317,163 @@ class TaskListsPanelTest {
     }
 
     @Test
+    void clickingASharedListTitleLetsYouTypeANewName() {
+        final String[] renamed = new String[2];
+        showTwoLists();
+        panel.setListRenameListener((oldName, newName) -> {
+            renamed[0] = oldName;
+            renamed[1] = newName;
+        });
+
+        final ListTitle title = findTitle(panel.getCards(), "Kitchen");
+        title.startEditing();
+        assertTrue(title.isEditing());
+        title.getField().setText("Dishes");
+        title.getField().postActionEvent();
+
+        assertEquals("Kitchen", renamed[0]);
+        assertEquals("Dishes", renamed[1]);
+        assertFalse(title.isEditing());
+    }
+
+    @Test
+    void cancellingOrKeepingTheNameChangesNothing() {
+        final boolean[] called = {false};
+        showTwoLists();
+        panel.setListRenameListener((oldName, newName) -> called[0] = true);
+        final ListTitle title = findTitle(panel.getCards(), "Kitchen");
+
+        title.startEditing();
+        title.getField().setText("Dishes");
+        title.finishEditing(false);
+        title.startEditing();
+        title.getField().postActionEvent();
+
+        assertFalse(called[0]);
+    }
+
+    @Test
+    void personalListTitlesCantBeRenamed() {
+        showTwoLists();
+        panel.setListRenameListener((oldName, newName) -> { });
+        final ListTitle title = findTitle(panel.getCards(), "mavi's list");
+
+        title.startEditing();
+
+        assertFalse(title.isEditing());
+    }
+
+    @Test
+    void theMoveMenuOffersOnlySharedListsAndPassesTheChoiceOn() {
+        final String[] moved = new String[2];
+        showTwoLists();
+        panel.setTaskMoveListener((id, listName) -> {
+            moved[0] = id;
+            moved[1] = listName;
+        });
+
+        findButton(panel.getCards(), TaskListsPanel.MOVE_TEXT).doClick();
+        final MoveMenu menu = panel.getLastMoveMenu();
+
+        assertFalse(menu.getOption("Kitchen").isEnabled());
+        assertEquals(null, menu.getOption("mavi's list"));
+        menu.getNewListField().setText("Trash");
+        menu.getNewListField().postActionEvent();
+        assertEquals("t1", moved[0]);
+        assertEquals("Trash", moved[1]);
+    }
+
+    @Test
+    void aTaskWithOnePersonCantMove() {
+        showTwoLists();
+        panel.setTaskMoveListener((id, listName) -> { });
+
+        final javax.swing.JButton soloMove = findButtons(panel.getCards(), TaskListsPanel.MOVE_TEXT).get(1);
+
+        assertFalse(soloMove.isEnabled());
+    }
+
+    @Test
+    void aTaskWithNobodyCantMoveAndUnassignedCantBeRenamed() {
+        viewModel.setMembers(java.util.Map.of("mavi", entity.Permission.EDIT));
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Wash dishes"));
+        viewModel.setTaskListNames(List.of("Unassigned"));
+        viewModel.setTaskAssignees(List.of(List.of()));
+        panel.setTaskCompleteListener(id -> { });
+        panel.setTaskMoveListener((id, listName) -> { });
+        panel.setListRenameListener((oldName, newName) -> { });
+        panel.setPersonalCompletion("mavi", java.util.Set.of());
+        viewModel.firePropertyChanged();
+
+        assertFalse(findButton(panel.getCards(), TaskListsPanel.MOVE_TEXT).isEnabled());
+        final ListTitle title = findTitle(panel.getCards(), "Unassigned");
+        title.startEditing();
+        assertFalse(title.isEditing());
+    }
+
+    @Test
+    void theMoveMenuTicksTheCurrentListWithADrawnIcon() {
+        showTwoLists();
+        panel.setTaskMoveListener((id, listName) -> { });
+
+        findButton(panel.getCards(), TaskListsPanel.MOVE_TEXT).doClick();
+
+        assertEquals("Kitchen", panel.getLastMoveMenu().getOption("Kitchen").getText());
+        assertTrue(panel.getLastMoveMenu().getOption("Kitchen").getIcon() instanceof StatusIcon);
+    }
+
+    @Test
+    void viewOnlyMembersCantMoveTasks() {
+        showTwoLists();
+        viewModel.setMembers(java.util.Map.of("mavi", entity.Permission.VIEW));
+        panel.setTaskMoveListener((id, listName) -> { });
+        viewModel.firePropertyChanged();
+
+        assertFalse(findButton(panel.getCards(), TaskListsPanel.MOVE_TEXT).isEnabled());
+    }
+
+    /** A shared Kitchen list with one task, and mavi's own list with one task. */
+    private void showTwoLists() {
+        viewModel.setMembers(java.util.Map.of("mavi", entity.Permission.EDIT));
+        viewModel.setTaskIds(List.of("t1", "t2"));
+        viewModel.setTaskNames(List.of("Wash dishes", "Essay"));
+        viewModel.setTaskListNames(List.of("Kitchen", "mavi's list"));
+        viewModel.setTaskAssignees(List.of(List.of("mavi", "andrew"), List.of("mavi")));
+        panel.setTaskCompleteListener(id -> { });
+        panel.setPersonalCompletion("mavi", java.util.Set.of());
+        viewModel.firePropertyChanged();
+    }
+
+    private static ListTitle findTitle(java.awt.Container root, String listName) {
+        for (java.awt.Component child : root.getComponents()) {
+            if (child instanceof ListTitle && listName.equals(child.getName())) {
+                return (ListTitle) child;
+            }
+            if (child instanceof java.awt.Container) {
+                final ListTitle found = findTitle((java.awt.Container) child, listName);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static List<javax.swing.JButton> findButtons(java.awt.Container root, String text) {
+        final List<javax.swing.JButton> found = new java.util.ArrayList<>();
+        for (java.awt.Component child : root.getComponents()) {
+            if (child instanceof javax.swing.JButton && text.equals(((javax.swing.JButton) child).getText())) {
+                found.add((javax.swing.JButton) child);
+            }
+            if (child instanceof java.awt.Container) {
+                found.addAll(findButtons((java.awt.Container) child, text));
+            }
+        }
+        return found;
+    }
+
+    @Test
     void withoutAnUndoActionCompletedCantBeClicked() {
         viewModel.setTaskIds(List.of("t1"));
         viewModel.setTaskNames(List.of("Finish README"));
