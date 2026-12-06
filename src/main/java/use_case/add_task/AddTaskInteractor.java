@@ -74,6 +74,8 @@ public class AddTaskInteractor implements AddTaskInputBoundary {
                     inputData.getDeadline(),
                     inputData.getColour(),
                     assignees);
+            // Only a shared task can go in a named list; the task checks that.
+            task.setListName(inputData.getListName());
         } catch (IllegalArgumentException exception) {
             presenter.prepareFailView(exception.getMessage());
             return;

@@ -35,9 +35,25 @@ public class AddTaskController {
     public void execute(String username, String boardId, String name,
                         String description, LocalDate deadline, String colour,
                         List<String> assignees) {
-        AddTaskInputData inputData = new AddTaskInputData(
-                username, boardId, name, description, deadline, colour, assignees);
+        execute(username, boardId, name, description, deadline, colour, assignees, null);
+    }
 
-        interactor.execute(inputData);
+    /**
+     * Executes the Add Task use case, putting the task in a chosen list.
+     *
+     * @param username the username of the user creating the task
+     * @param boardId the ID of the board receiving the task
+     * @param name the name of the task
+     * @param description the task description
+     * @param deadline the deadline, or null if none exists
+     * @param colour the colour of the task
+     * @param assignees the usernames assigned to the task
+     * @param listName the list to put the task in, or null for its default list
+     */
+    public void execute(String username, String boardId, String name,
+                        String description, LocalDate deadline, String colour,
+                        List<String> assignees, String listName) {
+        interactor.execute(new AddTaskInputData(
+                username, boardId, name, description, deadline, colour, assignees, listName));
     }
 }
