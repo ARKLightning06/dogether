@@ -236,19 +236,20 @@ Each use case is led by the team member shown in brackets. The format follows th
 #### Filter tasks by status and/or member
 - **Primary actor:** A board member who wants to organize the task view
 - **Preconditions:** The user is logged in, is a member of the board, and the board has at least one task.
-- **Trigger:** The user picks a status filter, a member filter, or both (for example "In progress", "Marina", or both).
-- **Success outcome:** The task list shows only the tasks that match all the selected filters.
+- **Trigger:** The user clicks a status button (All, To do, In progress or Done), ticks "Only my tasks", or both.
+- **Success outcome:** The board itself shows only the tasks that match, and the progress count still counts every task.
 
 **Main success scenario**
 1. The user opens a board they are a member of.
-2. The system shows all the tasks on the board.
-3. The user picks a status filter, a member filter, or both.
-4. The system keeps only the tasks that match all the selected filters.
-5. The filtered list is shown to the user.
+2. The system shows all the tasks on the board, with the All button selected.
+3. The user clicks a status button, ticks "Only my tasks", or both.
+4. The system keeps only the tasks that match the chosen status and, if ticked, are assigned to the user.
+5. The board shows only those tasks, hides any list with no matching tasks, and shows how many tasks match.
 
 **Extensions**
-- 4a. No tasks match: the system shows an empty list with "No tasks found matching the selected filters".
-- 4b. The user clears one or all filters: the system re-applies any remaining filters and continues from step 5.
+- 4a. No tasks match: the board shows "No tasks match this filter."
+- 4b. The user clicks All or unticks "Only my tasks": the system re-applies whatever is still chosen and continues from step 5.
+- 4c. The board can't be loaded: the system shows "Couldn't load the board. Try again."
 
 ### Stickers (Marina)
 
