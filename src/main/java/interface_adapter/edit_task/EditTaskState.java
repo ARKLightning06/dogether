@@ -18,6 +18,7 @@ public class EditTaskState {
     private String colour = "#FFFFFF";
     private List<String> assignees = new ArrayList<>();
     private TaskStatus status = TaskStatus.TO_DO;
+    private String listName;
     private String error = "";
 
     /**
@@ -144,6 +145,24 @@ public class EditTaskState {
      */
     public void setStatus(TaskStatus status) {
         this.status = status;
+    }
+
+    /**
+     * Returns the list chosen for the task.
+     *
+     * @return the list name, or null if the task stays in its default list
+     */
+    public String getListName() {
+        return listName;
+    }
+
+    /**
+     * Sets the list chosen for the task.
+     *
+     * @param listName the list name, or null for the task's default list
+     */
+    public void setListName(String listName) {
+        this.listName = listName;
     }
 
     /**

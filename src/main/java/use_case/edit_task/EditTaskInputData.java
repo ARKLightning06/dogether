@@ -19,6 +19,7 @@ public class EditTaskInputData {
     private final String colour;
     private final List<String> assignees;
     private final TaskStatus status;
+    private String listName;
 
     /**
      * Constructs the input data for editing a task.
@@ -126,5 +127,25 @@ public class EditTaskInputData {
      */
     public TaskStatus getStatus() {
         return status;
+    }
+
+    /**
+     * Sets the list the task goes in.
+     *
+     * @param chosenList the list to put the task in, or null to keep its list
+     * @return this input data
+     */
+    public EditTaskInputData withListName(String chosenList) {
+        this.listName = chosenList;
+        return this;
+    }
+
+    /**
+     * Returns the list chosen for the task.
+     *
+     * @return the list name, or null to keep the task's list
+     */
+    public String getListName() {
+        return listName;
     }
 }

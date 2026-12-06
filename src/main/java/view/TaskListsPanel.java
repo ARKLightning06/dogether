@@ -13,7 +13,8 @@ import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
-import java.awt.GridLayout;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.awt.LayoutManager;
 import java.awt.Rectangle;
@@ -34,6 +35,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -67,6 +69,8 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     static final String COMPLETED_TEXT = "Completed";
     /** Why Completed can't be clicked on a finished task whose star was spent. */
     static final String STAR_SPENT_TEXT = "This task's star was spent on a sticker, so it can't be reopened";
+    /** Text of the button that moves a task into another list. */
+    static final String MOVE_TEXT = "Move";
 
     private static final int CARD_WIDTH = 270;
     private static final int GAP = 20;
@@ -74,7 +78,6 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     private static final int SCROLLBAR_WIDTH = 8;
     private static final int SCROLL_INCREMENT = 18;
     private static final int DOT_DIAMETER = 3;
-    private static final int HEADER_WIDTH = 220;
     private static final int TITLE_WIDTH = 190;
     private static final int DETAILS_WIDTH = 210;
     private static final int CARD_TOP_PADDING = 16;
@@ -82,11 +85,10 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     private static final int ROW_PADDING = 12;
     private static final int ROW_BOTTOM_GAP = 10;
     private static final int BUTTON_PADDING = 7;
-    private static final int HEADER_BOTTOM_PADDING = 12;
-    private static final int HEADER_SIDE_PADDING = 4;
+    /** How much more of the row the Complete button gets than Edit or Move. */
+    private static final double COMPLETE_WEIGHT = 1.6;
     private static final int VERTICAL_GAP = 8;
     private static final int INFO_GAP = 5;
-    private static final float CARD_TITLE_SIZE = 21f;
     private static final int ICON_SIZE = 17;
     private static final int TICK_SIZE = 12;
     private static final float BODY_SIZE = 14f;
@@ -107,6 +109,9 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     private Consumer<String> taskClickListener = taskId -> { };
     private Consumer<String> taskCompleteListener;
     private Consumer<String> taskUndoListener;
+    private BiConsumer<String, String> listRenameListener;
+    private BiConsumer<String, String> taskMoveListener;
+    private MoveMenu lastMoveMenu;
     private Set<String> completedByUser = Collections.emptySet();
     private String currentUsername;
 
@@ -156,6 +161,35 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     public void setTaskUndoListener(Consumer<String> listener) {
         taskUndoListener = listener;
         redraw();
+    }
+
+    /**
+     * Connects renaming a list, so clicking a list's title asks for a new name.
+     *
+     * @param listener told the list's old name and its new name
+     */
+    public void setListRenameListener(BiConsumer<String, String> listener) {
+        listRenameListener = listener;
+        redraw();
+    }
+
+    /**
+     * Connects moving a task, so each task gets a Move button.
+     *
+     * @param listener told the task's id and the name of the list to move it into
+     */
+    public void setTaskMoveListener(BiConsumer<String, String> listener) {
+        taskMoveListener = listener;
+        redraw();
+    }
+
+    /**
+     * Returns the menu the last Move button opened, so tests can pick from it.
+     *
+     * @return the last Move menu, or null if none was opened
+     */
+    public MoveMenu getLastMoveMenu() {
+        return lastMoveMenu;
     }
 
     /**
@@ -283,14 +317,12 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(BorderFactory.createEmptyBorder(
                 CARD_TOP_PADDING, CARD_SIDE_PADDING, CARD_SIDE_PADDING, CARD_SIDE_PADDING));
-        final JLabel header = new JLabel("<html><div style='width:" + HEADER_WIDTH + "px'>"
-                + escape(listName) + "  ·  " + taskIndexes.size() + "</div></html>");
-        header.setFont(Theme.getTitleFont(CARD_TITLE_SIZE));
-        header.setForeground(Theme.TEXT);
-        header.setBorder(BorderFactory.createEmptyBorder(
-                0, HEADER_SIDE_PADDING, HEADER_BOTTOM_PADDING, HEADER_SIDE_PADDING));
-        header.setAlignmentX(LEFT_ALIGNMENT);
-        card.add(header);
+        // Members who can edit rename a list by clicking its title and typing.
+        // A person's own list keeps their name, so only shared lists can be renamed.
+        final boolean canRename = listRenameListener != null && userCanEdit(state)
+                && !personalListNames(state).contains(listName);
+        card.add(new ListTitle(listName, taskIndexes.size(),
+                canRename ? newName -> listRenameListener.accept(listName, newName) : null));
         for (int index : taskIndexes) {
             card.add(buildRow(index, state));
         }
@@ -331,8 +363,7 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
         body.add(info, BorderLayout.CENTER);
 
         // The board can redraw before the user is known, and Map.of can't look up null.
-        final boolean canEdit = taskCompleteListener == null
-                || currentUsername != null && state.getMembers().get(currentUsername) == Permission.EDIT;
+        final boolean canEdit = taskCompleteListener == null || userCanEdit(state);
         attachRowClick(canEdit, taskId,
                 new Component[] {row, body, heading, nameLabel, icon, info, statusLabel});
 
@@ -409,8 +440,52 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
         }
     }
 
+    /**
+     * Whether the logged-in user can edit this board. The board can redraw before
+     * the user is known, and Map.of can't look up null.
+     */
+    private boolean userCanEdit(BoardState state) {
+        return currentUsername != null && state.getMembers().get(currentUsername) == Permission.EDIT;
+    }
+
+    /** Opens the Move menu under the button, listing the board's lists. */
+    private void openMoveMenu(JButton button, String taskId, String currentList) {
+        lastMoveMenu = new MoveMenu(currentList, sharedListNames(), listName -> {
+            if (!listName.equals(currentList)) {
+                taskMoveListener.accept(taskId, listName);
+            }
+        });
+        if (button.isShowing()) {
+            lastMoveMenu.show(button, 0, button.getHeight());
+        }
+    }
+
+    /** The board's shared lists, which are the only lists a shared task can move to. */
+    private List<String> sharedListNames() {
+        final BoardState state = viewModel.getState();
+        final Set<String> names = new TreeSet<>(listNameOfEachTask(state));
+        names.removeAll(personalListNames(state));
+        return new ArrayList<>(names);
+    }
+
+    /**
+     * The lists that can't be renamed or moved into: each person's own list and Unassigned,
+     * worked out from the tasks with fewer than two assignees.
+     */
+    private static Set<String> personalListNames(BoardState state) {
+        final List<String> listNames = listNameOfEachTask(state);
+        final Set<String> personal = new HashSet<>();
+        for (int i = 0; i < listNames.size(); i++) {
+            if (valueAt(state.getTaskAssignees(), i, Collections.<String>emptyList()).size() < 2) {
+                personal.add(listNames.get(i));
+            }
+        }
+        return personal;
+    }
+
     private JPanel buildActionButtons(String taskId, boolean canEdit, List<String> assignees) {
-        final JPanel actions = new JPanel(new GridLayout(1, 2, VERTICAL_GAP, 0));
+        // Complete gets more room than Edit and Move, so its longer label fits.
+        final JPanel actions = new JPanel(new GridBagLayout());
         actions.setOpaque(false);
         final JButton edit = actionButton("Edit", Color.WHITE);
         edit.setEnabled(canEdit);
@@ -439,9 +514,44 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
             complete.setEnabled(!completed && assigned);
             complete.addActionListener(event -> taskCompleteListener.accept(taskId));
         }
-        actions.add(edit);
-        actions.add(complete);
+        addAction(actions, edit, 1);
+        if (taskMoveListener != null) {
+            final JButton move = actionButton(MOVE_TEXT, Color.WHITE);
+            // A task with one person stays in their own list and a task with nobody stays in
+            // Unassigned, so only tasks with two or more people can move.
+            final boolean shared = assignees.size() >= 2;
+            if (shared) {
+                move.setToolTipText("Move this task to another shared list");
+            } else if (assignees.isEmpty()) {
+                move.setToolTipText("Assign people to this task before moving it");
+            } else {
+                move.setToolTipText("Only shared tasks can move between lists");
+            }
+            move.setEnabled(canEdit && shared);
+            final String currentList = listNameOfEachTask(viewModel.getState())
+                    .get(viewModel.getState().getTaskIds().indexOf(taskId));
+            move.addActionListener(event -> openMoveMenu(move, taskId, currentList));
+            addAction(actions, move, 1);
+        }
+        addAction(actions, complete, COMPLETE_WEIGHT);
         return actions;
+    }
+
+    /**
+     * Adds a button to the row of actions. Each button's share of the width
+     * follows its weight, not the length of its label.
+     */
+    private static void addAction(JPanel actions, JButton button, double weight) {
+        button.setPreferredSize(new Dimension(0, button.getPreferredSize().height));
+        button.setMinimumSize(new Dimension(0, button.getPreferredSize().height));
+        final GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridx = actions.getComponentCount();
+        constraints.weightx = weight;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        if (constraints.gridx > 0) {
+            constraints.insets = new Insets(0, VERTICAL_GAP, 0, 0);
+        }
+        actions.add(button, constraints);
     }
 
     private static JButton actionButton(String text, Color background) {

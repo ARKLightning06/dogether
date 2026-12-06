@@ -21,6 +21,10 @@ import interface_adapter.board.BoardState;
 import interface_adapter.board.BoardViewModel;
 import interface_adapter.complete_task.CompleteTaskController;
 import interface_adapter.complete_task.CompleteTaskPresenter;
+import interface_adapter.move_task_to_list.MoveTaskToListController;
+import interface_adapter.move_task_to_list.MoveTaskToListPresenter;
+import interface_adapter.rename_list.RenameListController;
+import interface_adapter.rename_list.RenameListPresenter;
 import interface_adapter.undo_complete_task.UndoCompleteTaskController;
 import interface_adapter.undo_complete_task.UndoCompleteTaskPresenter;
 import interface_adapter.create_board.CreateBoardController;
@@ -59,6 +63,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
@@ -74,6 +79,10 @@ import use_case.add_task.AddTaskInteractor;
 import use_case.add_task.AddTaskOutputData;
 import use_case.complete_task.CompleteTaskInteractor;
 import use_case.complete_task.CompleteTaskOutputData;
+import use_case.move_task_to_list.MoveTaskToListInteractor;
+import use_case.move_task_to_list.MoveTaskToListOutputData;
+import use_case.rename_list.RenameListInteractor;
+import use_case.rename_list.RenameListOutputData;
 import use_case.undo_complete_task.UndoCompleteTaskInteractor;
 import use_case.undo_complete_task.UndoCompleteTaskOutputData;
 import use_case.create_board.CreateBoardInteractor;
@@ -489,6 +498,40 @@ public final class AppBuilder {
     }
 
     /**
+     * Wires renaming a list to refresh the board after success.
+     *
+     * @return the rename list controller
+     */
+    private RenameListController buildRenameListController() {
+        return new RenameListController(new RenameListInteractor(boards,
+                new RenameListPresenter(boardModel) {
+                    /** {@inheritDoc} */
+                    @Override
+                    public void prepareSuccessView(RenameListOutputData out) {
+                        super.prepareSuccessView(out);
+                        mediator.mutationSucceeded();
+                    }
+                }));
+    }
+
+    /**
+     * Wires moving a task to another list to refresh the board after success.
+     *
+     * @return the move task controller
+     */
+    private MoveTaskToListController buildMoveTaskToListController() {
+        return new MoveTaskToListController(new MoveTaskToListInteractor(boards,
+                new MoveTaskToListPresenter(boardModel) {
+                    /** {@inheritDoc} */
+                    @Override
+                    public void prepareSuccessView(MoveTaskToListOutputData out) {
+                        super.prepareSuccessView(out);
+                        mediator.mutationSucceeded();
+                    }
+                }));
+    }
+
+    /**
      * Connects add and edit task use cases to the shared editor.
      */
     private void buildTaskEditor() {
@@ -601,6 +644,12 @@ public final class AppBuilder {
         taskLists.setTaskCompleteListener(mediator::completeTaskRequested);
         final UndoCompleteTaskController undo = buildUndoCompleteTaskController();
         taskLists.setTaskUndoListener(id -> undo.execute(username(), currentBoardId, id));
+        final RenameListController rename = buildRenameListController();
+        taskLists.setListRenameListener((oldName, newName) ->
+                rename.execute(username(), currentBoardId, oldName, newName));
+        final MoveTaskToListController move = buildMoveTaskToListController();
+        taskLists.setTaskMoveListener((id, listName) ->
+                move.execute(username(), currentBoardId, id, listName));
         JPanel root = wrap(boardView, "Back to dashboard", this::loadDashboard);
         views.addView(root, BoardView.VIEW_NAME);
     }
@@ -643,6 +692,7 @@ public final class AppBuilder {
                 new OpenBoardPresenter(boardModel, dashboardModel).prepareSuccessView(out);
                 taskLists.setPersonalCompletion(username(), completed);
                 editor.setEditorContext(username(), snapshot.getId(), snapshot.getMembers().keySet());
+                editor.setSharedLists(sharedListNames(snapshot));
                 reloadSucceeded = true;
             }
             /** {@inheritDoc} */
@@ -680,8 +730,12 @@ public final class AppBuilder {
                 state.setColour(task.getColour());
                 state.setAssignees(new ArrayList<>(task.getAssignees()));
                 state.setStatus(task.getStatus());
+                if (task.isShared() && task.hasChosenListName()) {
+                    state.setListName(task.getListName());
+                }
             }
             editor.setEditorContext(username(), board.getId(), board.getMembers().keySet());
+            editor.setSharedLists(sharedListNames(board));
             editorModel.setState(state);
             editorModel.firePropertyChanged();
             editorDialog.setTitle(task == null ? "Add task" : "Edit task");
@@ -690,6 +744,22 @@ public final class AppBuilder {
         } catch (RuntimeException ex) {
             showError("Unable to open task editor.");
         }
+    }
+
+    /**
+     * Returns the names of the board's shared lists, which a shared task can go in.
+     *
+     * @param board the board
+     * @return the shared lists' names
+     */
+    private static Set<String> sharedListNames(Board board) {
+        final Set<String> names = new TreeSet<>();
+        for (Task task : board.getTasks()) {
+            if (task.isShared()) {
+                names.add(task.getListName());
+            }
+        }
+        return names;
     }
 
     /**

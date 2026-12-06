@@ -14,6 +14,15 @@ import java.util.Set;
  * independently mark the task as complete.
  */
 public class Task {
+    /** The longest a list name can be. */
+    public static final int MAX_LIST_NAME_LENGTH = 30;
+    /** The list a task with several assignees goes in when no list name is set. */
+    public static final String SHARED_LIST = "Shared";
+    /** The list a task with nobody assigned goes in. */
+    public static final String UNASSIGNED_LIST = "Unassigned";
+    /** Ends the name of a person's own list, as in "mavi's list". */
+    public static final String PERSONAL_LIST_SUFFIX = "'s list";
+
     private final String id;
     private String name;
     private String description;
@@ -22,6 +31,7 @@ public class Task {
     private TaskStatus status;
     private List<String> assignees;
     private final Set<String> completedBy;
+    private String listName;
 
     /**
      * Constructs a task with the given information.
@@ -66,6 +76,7 @@ public class Task {
         this.status = source.status;
         this.assignees = new ArrayList<>(source.assignees);
         this.completedBy = new HashSet<>(source.completedBy);
+        this.listName = source.listName;
     }
 
     /**
@@ -309,5 +320,88 @@ public class Task {
      */
     public Set<String> getCompletedBy() {
         return Set.copyOf(completedBy);
+    }
+
+    /**
+     * Returns the list this task is in. A task with nobody assigned is in Unassigned and a
+     * task with one assignee is always in that person's own list. A task with several
+     * assignees is in the list chosen for it, or the shared list if none was chosen.
+     *
+     * @return the name of this task's list
+     */
+    public String getListName() {
+        if (assignees.isEmpty()) {
+            return UNASSIGNED_LIST;
+        }
+        if (!isShared()) {
+            return assignees.get(0) + PERSONAL_LIST_SUFFIX;
+        }
+        if (listName != null) {
+            return listName;
+        }
+        return SHARED_LIST;
+    }
+
+    /**
+     * Returns whether this task is shared, meaning at least two people are assigned.
+     * Only shared tasks can go in a named list.
+     *
+     * @return true if two or more people are assigned
+     */
+    public boolean isShared() {
+        return assignees.size() >= 2;
+    }
+
+    /**
+     * Returns whether a list name was chosen for this task, rather than worked out
+     * from who is assigned.
+     *
+     * @return true if a list name was chosen
+     */
+    public boolean hasChosenListName() {
+        return listName != null;
+    }
+
+    /**
+     * Returns whether a name belongs to someone's personal list, like "mavi's list".
+     *
+     * @param name the list name to check
+     * @return true if it is a personal list's name
+     */
+    public static boolean isPersonalListName(String name) {
+        return name != null && name.endsWith(PERSONAL_LIST_SUFFIX);
+    }
+
+    /**
+     * Puts this shared task in the list with the given name. A task with one assignee
+     * stays in that person's own list and a task with nobody assigned stays in
+     * Unassigned, so neither can be put in a named list.
+     *
+     * @param listName the list name, or null or blank to go back to the shared list
+     * @throws IllegalArgumentException if the task isn't shared, the name is longer than
+     *     MAX_LIST_NAME_LENGTH, or the name is Unassigned or looks like a personal list's name
+     */
+    public void setListName(String listName) {
+        if (listName == null || listName.isBlank()) {
+            this.listName = null;
+            return;
+        }
+        if (!isShared()) {
+            throw new IllegalArgumentException(
+                    "Only shared tasks can go in a named list. This one is in " + getListName() + ".");
+        }
+        final String trimmed = listName.trim();
+        if (UNASSIGNED_LIST.equalsIgnoreCase(trimmed)) {
+            throw new IllegalArgumentException("\"" + UNASSIGNED_LIST + "\" is for tasks with nobody assigned.");
+        }
+        if (isPersonalListName(trimmed)) {
+            throw new IllegalArgumentException("Names ending in \"" + PERSONAL_LIST_SUFFIX.trim()
+                    + "\" are for personal lists.");
+        }
+        if (trimmed.length() > MAX_LIST_NAME_LENGTH) {
+            throw new IllegalArgumentException(
+                    "List names can be at most " + MAX_LIST_NAME_LENGTH + " characters.");
+        }
+        this.listName = trimmed;
     }
 }

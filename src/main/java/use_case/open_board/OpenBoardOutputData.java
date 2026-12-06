@@ -138,6 +138,20 @@ public class OpenBoardOutputData {
     }
 
     /**
+     * Returns the list each task is in, in task order. An entry is null when the
+     * list should be worked out from the task's assignees.
+     *
+     * @return the task list names
+     */
+    public List<String> getTaskListNames() {
+        final List<String> listNames = new ArrayList<>();
+        for (OpenBoardTaskData task : tasks) {
+            listNames.add(task.getListName());
+        }
+        return listNames;
+    }
+
+    /**
      * Returns a copy of the task colours.
      *
      * @return the task colours
