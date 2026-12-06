@@ -401,7 +401,15 @@ public final class AppBuilder {
         }
         leaveBoard();
         dashboardModel.getState().setUsername(username());
-        dashboardController.execute(username());
+        try {
+            dashboardController.execute(username());
+        } catch (RuntimeException ex) {
+            // Whatever went wrong, go back to the dashboard and say so, instead of leaving
+            // the user on a board that has already been closed.
+            dashboardModel.getState().setError("Couldn't load your boards. Try again.");
+            dashboardModel.firePropertyChanged();
+            show(DashboardViewModel.VIEW_NAME);
+        }
     }
 
     /**
