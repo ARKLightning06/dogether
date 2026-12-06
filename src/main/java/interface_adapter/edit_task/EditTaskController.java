@@ -44,4 +44,20 @@ public class EditTaskController {
 
         interactor.execute(inputData);
     }
+
+    /**
+     * Executes the Edit Task use case with the editor's fields, including the list
+     * the task goes in.
+     *
+     * @param username the username of the user editing the task
+     * @param boardId the ID of the board containing the task
+     * @param state the editor's fields for the task
+     * @param listName the list to put the task in, or null to keep its list
+     */
+    public void execute(String username, String boardId, EditTaskState state, String listName) {
+        interactor.execute(new EditTaskInputData(
+                username, boardId, state.getTaskId(), state.getName(), state.getDescription(),
+                state.getDeadline(), state.getColour(), state.getAssignees(), state.getStatus())
+                .withListName(listName));
+    }
 }

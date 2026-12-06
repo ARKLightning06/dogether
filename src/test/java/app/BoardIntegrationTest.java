@@ -31,12 +31,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import view.BoardCard;
 import view.BoardView;
+import view.ListTitle;
 import view.LoginView;
+import view.MoveMenu;
+import view.TaskListsPanel;
 
 /**
  * Builds the real app with in-memory storage and uses it the way a member would:
- * log in, open a board from the dashboard, complete a task, undo it, and filter
- * the board. Every step goes through the real views, controllers, interactors
+ * log in, open a board from the dashboard, complete a task, undo it, filter
+ * the board, rename a list and move a shared task into a new one. Every step goes through the real views, controllers, interactors
  * and presenters, and the tests check what ends up saved in storage.
  *
  * <p>These need a screen, since the app has a window and dialogs.
@@ -277,6 +280,55 @@ class BoardIntegrationTest {
             assertNull(findLabel(board, "Update UML diagram"));
             assertNull(findLabel(board, "Build board view"));
         });
+    }
+
+    @Test
+    void renamingTheSharedListAndMovingASharedTaskAreSaved() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            openTheBoard();
+
+            final ListTitle shared = findTitle(frame.getContentPane(), "Shared");
+            shared.startEditing();
+            shared.getField().setText("Kitchen");
+            shared.getField().postActionEvent();
+
+            assertEquals("Kitchen", boards.getBoard(SampleBoard.ID).getTask(taskId("Finish README")).getListName());
+            assertEquals("Kitchen", boards.getBoard(SampleBoard.ID).getTask(taskId("Book study room")).getListName());
+
+            buttonOnTask("Book study room", "Move").doClick();
+            final MoveMenu menu = find(frame.getContentPane(), TaskListsPanel.class).getLastMoveMenu();
+            menu.getNewListField().setText("Trash");
+            menu.getNewListField().postActionEvent();
+
+            assertEquals("Trash", boards.getBoard(SampleBoard.ID).getTask(taskId("Book study room")).getListName());
+            assertNotNull(findTitle(frame.getContentPane(), "Trash"));
+        });
+    }
+
+    @Test
+    void aTaskWithOnePersonStaysInTheirOwnList() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            openTheBoard();
+
+            assertFalse(buttonOnTask("Pick sticker packs", "Move").isEnabled());
+            assertEquals("marina's list",
+                    boards.getBoard(SampleBoard.ID).getTask(taskId("Pick sticker packs")).getListName());
+        });
+    }
+
+    private static ListTitle findTitle(Container root, String listName) {
+        for (Component child : root.getComponents()) {
+            if (child instanceof ListTitle && listName.equals(child.getName())) {
+                return (ListTitle) child;
+            }
+            if (child instanceof Container) {
+                final ListTitle found = findTitle((Container) child, listName);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     /** Logs in through the login screen. */

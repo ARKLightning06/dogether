@@ -343,4 +343,130 @@ class TaskTest {
     void testUnmarkCompleteByUnassignedUser() {
         assertThrows(IllegalArgumentException.class, () -> task.unmarkCompleteBy(USER_THREE));
     }
+
+    /**
+     * Tests that a task with one assignee goes in that person's list by default.
+     */
+    @Test
+    void testDefaultListForOneAssignee() {
+        final Task solo = new Task("t2", NAME, DESCRIPTION, null, COLOUR, List.of(USER_ONE));
+
+        assertEquals("Mostafa's list", solo.getListName());
+        assertFalse(solo.hasChosenListName());
+    }
+
+    /**
+     * Tests that a task with several assignees goes in the shared list by default.
+     */
+    @Test
+    void testDefaultListForSeveralAssignees() {
+        assertEquals(Task.SHARED_LIST, task.getListName());
+    }
+
+    /**
+     * Tests that a chosen list name is trimmed and used.
+     */
+    @Test
+    void testSetListName() {
+        task.setListName("  Kitchen ");
+
+        assertEquals("Kitchen", task.getListName());
+        assertTrue(task.hasChosenListName());
+    }
+
+    /**
+     * Tests that a blank list name goes back to the default list.
+     */
+    @Test
+    void testBlankListNameGoesBackToDefault() {
+        task.setListName("Kitchen");
+
+        task.setListName(" ");
+
+        assertEquals(Task.SHARED_LIST, task.getListName());
+    }
+
+    /**
+     * Tests that a list name that is too long is rejected.
+     */
+    @Test
+    void testListNameTooLong() {
+        assertThrows(IllegalArgumentException.class,
+                () -> task.setListName("x".repeat(Task.MAX_LIST_NAME_LENGTH + 1)));
+    }
+
+    /**
+     * Tests that a task with one person can't be put in a named list.
+     */
+    @Test
+    void testPersonalTaskCantGoInANamedList() {
+        final Task solo = new Task("t2", NAME, DESCRIPTION, null, COLOUR, List.of(USER_ONE));
+
+        assertThrows(IllegalArgumentException.class, () -> solo.setListName("Kitchen"));
+        assertEquals("Mostafa's list", solo.getListName());
+    }
+
+    /**
+     * Tests that a shared task can't take a personal list's name.
+     */
+    @Test
+    void testSharedTaskCantTakeAPersonalListName() {
+        assertThrows(IllegalArgumentException.class, () -> task.setListName("Andrew's list"));
+    }
+
+    /**
+     * Tests that a task in a named list goes back to the person's own list
+     * when it is left with only one assignee.
+     */
+    @Test
+    void testTaskLeftWithOnePersonGoesToTheirList() {
+        task.setListName("Kitchen");
+
+        task.update(NAME, DESCRIPTION, null, COLOUR, List.of(USER_TWO), TaskStatus.TO_DO);
+
+        assertEquals("Andrew's list", task.getListName());
+        assertFalse(task.isShared());
+    }
+
+    /**
+     * Tests that copying a task keeps its list name.
+     */
+    @Test
+    void testCopyKeepsListName() {
+        task.setListName("Kitchen");
+
+        assertEquals("Kitchen", new Task(task).getListName());
+    }
+
+    /**
+     * Tests that a task with nobody assigned is in Unassigned and can't be put in a named list.
+     */
+    @Test
+    void testUnassignedTaskCantGoInANamedList() {
+        final Task nobody = new Task("t3", NAME, DESCRIPTION, null, COLOUR, List.of());
+
+        assertEquals(Task.UNASSIGNED_LIST, nobody.getListName());
+        assertFalse(nobody.isShared());
+        assertThrows(IllegalArgumentException.class, () -> nobody.setListName("Kitchen"));
+    }
+
+    /**
+     * Tests that a shared list can't be called Unassigned.
+     */
+    @Test
+    void testSharedTaskCantTakeTheUnassignedName() {
+        assertThrows(IllegalArgumentException.class, () -> task.setListName("unassigned"));
+    }
+
+    /**
+     * Tests that a task in a named list goes to Unassigned when everyone is taken off it.
+     */
+    @Test
+    void testTaskLeftWithNobodyGoesToUnassigned() {
+        task.setListName("Kitchen");
+
+        task.update(NAME, DESCRIPTION, null, COLOUR, List.of(), TaskStatus.TO_DO);
+
+        assertEquals(Task.UNASSIGNED_LIST, task.getListName());
+    }
 }

@@ -112,6 +112,9 @@ public class BoardJsonConverter {
         json.put("status", task.getStatus().name());
         json.put("assignees", new JSONArray(task.getAssignees()));
         json.put("completedBy", new JSONArray(task.getCompletedBy()));
+        if (task.hasChosenListName()) {
+            json.put("listName", task.getListName());
+        }
         return json;
     }
 
@@ -132,6 +135,11 @@ public class BoardJsonConverter {
         // update() keeps the status consistent with who has completed the task
         task.update(name, description, deadline, colour, assignees,
                 TaskStatus.valueOf(json.optString("status", TaskStatus.TO_DO.name())));
+        // Boards saved before lists had names have no listName, so those tasks keep the default list.
+        // A task that only has one person now stays in their own list.
+        if (task.isShared()) {
+            task.setListName(json.optString("listName", null));
+        }
         return task;
     }
 
