@@ -23,7 +23,9 @@ public class SignupState {
         return repeatPassword;
     }
 
-    public String getError() {return error;}
+    public String getError() {
+        return error;
+    }
 
     public void setUsername(String username) {
         this.username = username;
@@ -37,5 +39,7 @@ public class SignupState {
         this.repeatPassword = repeatPassword;
     }
 
-    public void setError(String error) {this.error = error;}
+    public void setError(String error) {
+        this.error = error;
+    }
 }

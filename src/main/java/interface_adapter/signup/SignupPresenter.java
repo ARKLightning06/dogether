@@ -17,8 +17,8 @@ public class SignupPresenter implements SignupOutputBoundary {
     private final ViewManagerModel viewManagerModel;
 
     public SignupPresenter(SignupViewModel signupViewModel, LoginViewModel loginViewModel,
-                           ViewManagerModel viewManagerModel){
-        this.viewManagerModel =viewManagerModel;
+                           ViewManagerModel viewManagerModel) {
+        this.viewManagerModel = viewManagerModel;
         this.loginViewModel = loginViewModel;
         this.signupViewModel = signupViewModel;
     }

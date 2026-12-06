@@ -22,7 +22,8 @@ class CompleteTaskPresenterTest {
         state.setError("old error");
         AtomicInteger events = new AtomicInteger();
         model.addPropertyChangeListener(event -> events.incrementAndGet());
-        new CompleteTaskPresenter(model).prepareSuccessView(new CompleteTaskOutputData("t", 2, 3, false, TaskStatus.IN_PROGRESS));
+        new CompleteTaskPresenter(model).prepareSuccessView(
+                new CompleteTaskOutputData("t", 2, 3, false, TaskStatus.IN_PROGRESS));
         assertEquals("t", state.getLastCompletedTaskId());
         assertEquals(2, state.getLastTaskCompletedCount());
         assertEquals(3, state.getLastTaskAssignedCount());

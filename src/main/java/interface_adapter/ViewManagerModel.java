@@ -3,6 +3,9 @@ package interface_adapter;
 import java.beans.PropertyChangeListener;
 import java.beans.PropertyChangeSupport;
 
+/**
+ * Holds the name of the screen to show and tells ViewManager when it changes.
+ */
 public class ViewManagerModel {
     private String activeViewName;
     private final PropertyChangeSupport support = new PropertyChangeSupport(this);

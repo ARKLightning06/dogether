@@ -13,7 +13,9 @@ public class LoginState {
         return username;
     }
 
-    public String getError() {return error;}
+    public String getError() {
+        return error;
+    }
 
     public String getPassword() {
         return password;

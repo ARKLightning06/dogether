@@ -3,7 +3,6 @@ package use_case.view_completion_count;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import entity.Board;
 import entity.Permission;
@@ -23,7 +22,7 @@ import org.junit.jupiter.api.Test;
  */
 class ViewCompletionCountInteractorTest {
 
-    private static class FakePresenter implements ViewCompletionCountOutputBoundary {
+    private static final class FakePresenter implements ViewCompletionCountOutputBoundary {
         ViewCompletionCountOutputData successData;
         String failMessage;
 

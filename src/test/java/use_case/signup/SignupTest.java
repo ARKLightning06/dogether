@@ -5,9 +5,14 @@ import entity.UserFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
+/**
+ * Tests for SignupInteractor.
+ */
 public class SignupTest {
 
     private FakeDataAccess fakeDataAccess;
@@ -57,10 +62,10 @@ public class SignupTest {
     }
 
     @Test
-    void successfulSignup(){
+    void successfulSignup() {
         fakeDataAccess.userExists = false;
 
-        signupInteractor.execute(new SignupInputData("ehinomen", "12345","12345"));
+        signupInteractor.execute(new SignupInputData("ehinomen", "12345", "12345"));
 
         assertTrue(fakePresenter.successCalled);
         assertTrue(fakeDataAccess.saveCalled);
@@ -102,7 +107,7 @@ public class SignupTest {
     }
 
     @Test
-    void switchesToLoginView(){
+    void switchesToLoginView() {
         signupInteractor. switchToLoginView();
         assertTrue(fakePresenter.switchedView);
     }

@@ -46,7 +46,7 @@ class LoadDashboardInteractorTest {
     }
 
     /** Pretends to be the screen: remembers what it was sent. */
-    private static class FakePresenter implements LoadDashboardOutputBoundary {
+    private static final class FakePresenter implements LoadDashboardOutputBoundary {
         LoadDashboardOutputData successData;
         String error;
 

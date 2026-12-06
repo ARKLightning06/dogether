@@ -8,6 +8,9 @@ import use_case.signup.SignupOutputData;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/**
+ * Tests for SignupPresenter.
+ */
 public class SignupPresenterTest {
     private SignupViewModel signupViewModel;
     private LoginViewModel loginViewModel;

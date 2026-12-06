@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 class CachingStickerDataAccessObjectTest {
 
     /** Counts how many times the real search was called. */
-    private static class CountingSource implements SearchStickerDataAccessInterface {
+    private static final class CountingSource implements SearchStickerDataAccessInterface {
         private int calls;
         private boolean fail;
 

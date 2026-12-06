@@ -8,6 +8,9 @@ import use_case.login.LoginOutputData;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/**
+ * Tests for LoginPresenter.
+ */
 public class LoginPresenterTest {
     private DashboardViewModel dashboardViewModel;
     private LoginViewModel loginViewModel;

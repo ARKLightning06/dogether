@@ -7,9 +7,18 @@ import entity.Permission;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Unit test suite for {@link CreateBoardInteractor}.
@@ -232,7 +241,7 @@ class CreateBoardInteractorTest {
      * Simulates database lookups and records saved boards and invitations in lists
      * so unit tests can inspect persisted state directly.
      */
-    private static class InMemoryCreateBoardDataAccess implements CreateBoardDataAccessInterface {
+    private static final class InMemoryCreateBoardDataAccess implements CreateBoardDataAccessInterface {
         // Set of usernames considered registered in the test environment
         private final Set<String> existingUsers = new HashSet<>();
 
@@ -272,7 +281,7 @@ class CreateBoardInteractorTest {
      * Captures the output data or error string passed by the interactor so test assertions
      * can verify which presenter method was called and with what values.
      */
-    private static class TestCreateBoardPresenter implements CreateBoardOutputBoundary {
+    private static final class TestCreateBoardPresenter implements CreateBoardOutputBoundary {
         // Stores the output data if prepareSuccessView(...) was called; otherwise null
         private CreateBoardOutputData successOutput;
 

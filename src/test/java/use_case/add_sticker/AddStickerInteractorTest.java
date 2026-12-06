@@ -21,7 +21,7 @@ class AddStickerInteractorTest {
     private static final String OWNER = "marina";
 
     /** Records what the interactor sent to the presenter. */
-    private static class RecordingPresenter implements AddStickerOutputBoundary {
+    private static final class RecordingPresenter implements AddStickerOutputBoundary {
         private AddStickerOutputData success;
         private String error;
 
