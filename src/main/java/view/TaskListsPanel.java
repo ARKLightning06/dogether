@@ -85,8 +85,10 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     private static final int ROW_PADDING = 12;
     private static final int ROW_BOTTOM_GAP = 10;
     private static final int BUTTON_PADDING = 7;
+    /** Smaller than the top and bottom, so "Completed" and its tick fit on the button. */
+    private static final int BUTTON_SIDE_PADDING = 4;
     /** How much more of the row the Complete button gets than Edit or Move. */
-    private static final double COMPLETE_WEIGHT = 1.6;
+    private static final double COMPLETE_WEIGHT = 2;
     private static final int VERTICAL_GAP = 8;
     private static final int INFO_GAP = 5;
     private static final int ICON_SIZE = 17;
@@ -564,7 +566,7 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
         button.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(Theme.FRAME, 1, true),
                 BorderFactory.createEmptyBorder(
-                        BUTTON_PADDING, BUTTON_PADDING, BUTTON_PADDING, BUTTON_PADDING)));
+                        BUTTON_PADDING, BUTTON_SIDE_PADDING, BUTTON_PADDING, BUTTON_SIDE_PADDING)));
         return button;
     }
 
