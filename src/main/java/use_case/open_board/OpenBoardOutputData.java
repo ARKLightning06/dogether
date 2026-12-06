@@ -4,6 +4,7 @@ import entity.Permission;
 import entity.TaskStatus;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -155,7 +156,9 @@ public class OpenBoardOutputData {
      * @return the members and their permissions
      */
     public Map<String, Permission> getMembers() {
-        return Map.copyOf(members);
+        // A HashMap, not Map.copyOf: the board screen looks up the current user before it knows who
+        // that is, and Map.copyOf throws on get(null) where a HashMap just returns null.
+        return new HashMap<>(members);
     }
 
     /**

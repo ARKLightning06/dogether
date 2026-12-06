@@ -92,6 +92,20 @@ class OpenBoardInteractorTest {
         assertEquals(1, output.getStars());
     }
 
+    /** Looking up an unknown user (even null) in the members doesn't crash the board screen. */
+    @Test
+    void members_lookUpUnknownUser_returnsNull() {
+        // Arrange
+        dataAccess.saveBoard(new Board("b1", "Family Chores", "vida"));
+
+        // Act
+        interactor.execute(new OpenBoardInputData("vida", "b1"));
+
+        // Assert
+        assertNull(presenter.outputData.getMembers().get(null));
+        assertNull(presenter.outputData.getMembers().get("andrew"));
+    }
+
     /** A board with no tasks opens with empty task lists. */
     @Test
     void boardWithNoTasks_opensWithEmptyLists() {
