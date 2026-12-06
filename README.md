@@ -6,6 +6,8 @@ DoGether is an application that helps people do things together. Users can creat
 
 DoGether is a Java Swing application built with Clean Architecture and the SOLID principles for CSC207 at the University of Toronto.
 
+**UML class diagram:** [docs/DoGether_CA_UML.pdf](docs/DoGether_CA_UML.pdf)
+
 ## Contents
 
 - [Team](#team)
@@ -54,19 +56,20 @@ Each use case is led by the team member shown in brackets. The format follows th
 #### Register an account
 - **Primary actor:** A DoGether user
 - **Preconditions:** The user does not already have an account.
-- **Trigger:** The user clicks the "Register" button.
+- **Trigger:** The user clicks "No account? Sign up" on the log in page.
 - **Success outcome:** The user has a registered account, is taken to the log in page, and can log in.
 
 **Main success scenario**
-1. The user clicks the "Register" button on the home page.
-2. The user is taken to the registration page.
-3. The user enters a username that is not in use and sets a password.
+1. The user clicks "No account? Sign up" on the log in page.
+2. The user is taken to the sign up page.
+3. The user enters a username that is not in use, and types their password twice.
 4. The system registers the user and saves their details.
 5. The user is redirected to the log in page.
 
 **Extensions**
-- 3a. The username is already in use: the system asks the user for a different username.
-- 4a. The user already has an account: the user is redirected to the log in page.
+- 3a. The username is already in use: the system shows "Username already exists."
+- 3b. The username or password is empty, or the passwords do not match: the system shows which one is wrong.
+- 3c. The user already has an account: they click "Already have an account?" to go back to the log in page.
 
 #### Log in
 - **Primary actor:** A DoGether user
@@ -75,25 +78,25 @@ Each use case is led by the team member shown in brackets. The format follows th
 - **Success outcome:** The user is logged into their account.
 
 **Main success scenario**
-1. The user clicks the "Log in" button.
-2. The user is taken to the log in page.
-3. The user enters their username and password.
+1. The user opens DoGether, which starts on the log in page.
+2. The user enters their username and password, and clicks "Log in".
+3. The system checks the username and password.
 4. The user is redirected to the dashboard.
 
 **Extensions**
-- 3a. The username is not found: the user is redirected to the registration page.
-- 4a. The password is incorrect: the system tells the user so they can enter the right password.
+- 3a. The username is not found: the system says the user does not exist and to go to the sign up page.
+- 3b. The password is incorrect: the system tells the user so they can enter the right password.
 
 #### Log out
 - **Primary actor:** A DoGether user
 - **Preconditions:** The user is logged in.
-- **Trigger:** The user clicks the "Log out" button.
-- **Success outcome:** The user is logged out and redirected to the home page.
+- **Trigger:** The user clicks the "Sign out" button.
+- **Success outcome:** The user is logged out and redirected to the log in page.
 
 **Main success scenario**
 1. The user is on the dashboard.
-2. The user clicks the "Log out" button.
-3. The user is logged out and redirected to the home page.
+2. The user clicks the "Sign out" button.
+3. The user is logged out and redirected to the log in page.
 
 **Extensions:** None
 
@@ -102,18 +105,18 @@ Each use case is led by the team member shown in brackets. The format follows th
 #### View dashboard (from a board)
 - **Primary actor:** A DoGether user
 - **Preconditions:** The user is logged in and is in a board.
-- **Trigger:** The user clicks the home button.
+- **Trigger:** The user clicks the "Back to dashboard" button.
 - **Success outcome:** The home dashboard shows all the boards the user owns or is a member of.
 
 **Main success scenario**
-1. The user clicks the home button.
+1. The user clicks the "Back to dashboard" button.
 2. The system closes the board.
 3. The system retrieves all the boards the user owns or is a member of.
-4. The system shows the boards as a list on the home dashboard.
+4. The system shows each board as a card with its stars, next tasks, members and progress. The user can search their boards by name.
 
 **Extensions**
 - 3a. The system cannot load the boards: it shows an error message with the option to try again, and the use case ends.
-- 3b. A board was deleted or the user's access was removed: the system leaves that board out of the list and continues from step 4.
+- 3b. A board can't be read: the system leaves that board out and continues from step 4.
 - 4a. The user has no boards: the system shows an empty dashboard with an option to create a new board, and the use case ends.
 
 #### Open a board
@@ -125,7 +128,7 @@ Each use case is led by the team member shown in brackets. The format follows th
 **Main success scenario**
 1. The user opens the home dashboard.
 2. The system retrieves all the boards the user is part of.
-3. The system shows the boards as a list.
+3. The system shows the boards as cards.
 4. The user selects a board.
 5. The system checks that the user still has access to the board.
 6. The system opens the selected board.
@@ -133,87 +136,87 @@ Each use case is led by the team member shown in brackets. The format follows th
 **Extensions**
 - 2a. The system cannot load the boards: it shows an error message with a try again option.
 - 3a. The user has no boards: the system shows an empty dashboard with an option to create a new board.
-- 5a. The user's access to the board was removed: the system says the board is unavailable and refreshes the dashboard.
-- 5b. The board was deleted: the system says the board no longer exists and refreshes the dashboard.
+- 5a. The user is not a member of the board: the system shows "You are not a member of this board."
+- 5b. The board no longer exists: the system shows "Board not found."
+- 5c. The board cannot be loaded: the system shows "Couldn't open board. Try again."
 
 ### Create and share boards (Andrew)
 
 #### Create a shareable board
 - **Primary actor:** A user starting their board
 - **Preconditions:** The user is logged in and is on the dashboard, and knows how to find the users they want to share the board with.
-- **Trigger:** The user clicks the button to make a board.
-- **Success outcome:** The board is created and the user can access it. Everyone the board is shared with receives an invitation to join it.
+- **Trigger:** The user clicks the "New board" button.
+- **Success outcome:** The board is created and the user can access it. Everyone it is shared with becomes a member and sees it on their dashboard.
 
 **Main success scenario**
-1. The user asks the system to create a board.
-2. The user enters the users to share it with and chooses what permissions each will have.
-3. The system creates a new, blank board.
-4. The system records a share invitation, with permissions, for each person the board was shared with.
-5. The system notifies those users of their invitation.
-6. The user can see and edit the board.
-7. Once they accept their invitations, the other users can see and edit the board.
+1. The user clicks "New board" and enters a title.
+2. The user adds the people to share it with by username, and chooses View or Edit for each one.
+3. The system checks the title and that every user exists.
+4. The system creates a blank board, adds each person as a member with their permission, and records their invitation.
+5. The system saves the board.
+6. The user and everyone they added can open the board from their dashboards.
 
 **Extensions**
-- 4a. An entered user does not exist: the system tells the user it is invalid, does not record an invitation, and the use case ends.
-- 7a. The user cancels an invitation: the system deletes the recorded invitation and notifies the invited user.
-- 7b. The user changes someone's permissions: the system updates the recorded permissions and notifies that user.
+- 3a. The title is empty: the system shows "Board title cannot be empty." and nothing is created.
+- 3b. An entered user does not exist: the system says which one, and nothing is created.
+- 3c. The user adds themself: the system shows "You cannot invite yourself to the board."
 
 ### Tasks (Mostafa)
 
 #### Add a task
 - **Primary actor:** The board member adding the task
-- **Preconditions:** The user is logged in and is a member of the board.
+- **Preconditions:** The user is logged in and can edit the board.
 - **Trigger:** The board member clicks the "Add task" button on the board.
 - **Success outcome:** The task is added with the chosen details, shown on the to-do list of every board member it is assigned to, and saved.
 
 **Main success scenario**
 1. The board member clicks the "Add task" button.
-2. A window with the task options appears (name, description, deadline, assigned members, colour, current status).
+2. The task editor opens (name, description, deadline, assigned members, list and colour). New tasks start as To do.
 3. The user enters the task details.
-4. The user clicks the create button.
+4. The user clicks "Create Task".
 5. The system records the task as created and saves it.
 
 **Extensions**
-- 5a. The task cannot be saved: the system tells the user the task could not be created, and the use case ends without creating it.
+- 4a. The name is empty: the system asks for one, and the use case returns to step 3.
+- 5a. The user can only view the board: the system says they do not have permission to add tasks.
+- 5b. The task cannot be saved: the system tells the user the task could not be created, and the use case ends without creating it.
 
 #### Edit a task
 - **Primary actor:** The board member editing the task
 - **Preconditions:** The user is logged in and is a member of the board.
-- **Trigger:** The board member clicks the three dots on the task they want to edit.
+- **Trigger:** The board member clicks "Edit" on a task.
 - **Success outcome:** The task is updated with the new details, saved, and the changes show up for other users.
 
 **Main success scenario**
-1. The board member clicks the three dots on the task.
-2. The user chooses "Edit task".
-3. The system checks that the board member has permission to edit tasks.
-4. The system shows a window for editing the task (name, description, deadline, assigned members, colour, current status).
-5. The user enters the changes.
-6. The user clicks the update button.
-7. The system checks that the changes are valid.
-8. The system records the task as updated and saves it.
-9. The changes show up on the right to-do lists.
+1. The board member clicks "Edit" on the task.
+2. The system opens the task editor (name, description, deadline, assigned members, list, colour and status).
+3. The user enters the changes and clicks "Save Changes".
+4. The system checks that the board member can edit the board and that the changes are valid.
+5. The system saves the task, and the changes show up on the right lists.
 
 **Extensions**
-- 3a. The board member does not have permission: the system tells the user, and the use case ends.
-- 7a. Some information is invalid: the system tells the user which, and the use case returns to step 5.
-- 8a. The task cannot be saved: the system tells the user the task could not be edited, and the use case ends without saving.
+- 4a. The board member does not have permission: the system tells the user, and nothing is saved.
+- 4b. Some information is invalid: the system tells the user which, and the use case returns to step 3.
+- 4c. Adding people would reopen a finished task whose star was already spent on a sticker: the system says so, and nothing is saved.
+- 5a. The task cannot be saved: the system tells the user, and the use case ends without saving.
 
 #### Complete a task
 - **Primary actor:** The board member who has finished the task
 - **Preconditions:** The user is logged in and is a member of the board the task is on.
-- **Trigger:** The board member clicks the complete button on the task.
+- **Trigger:** The board member clicks "Complete" on the task.
 - **Success outcome:** The task is saved as complete for the user, and the display shows it as complete.
 
 **Main success scenario**
-1. The board member clicks the complete button.
+1. The board member clicks "Complete".
 2. The system checks that the user was assigned the task.
 3. The system marks the task as complete for this user.
 4. The system saves the completion.
-5. The display updates to show the task is complete.
+5. The button changes to "Completed". Once everyone assigned has finished, the task is Done and the board earns a gold star.
 
 **Extensions**
-- 2a. The board member was not assigned the task: the system tells the user they cannot complete it, and the use case ends.
-- 3a. The board member already completed the task: the system tells the user, and the use case ends.
+- 2a. The board member was not assigned the task: "Complete" is turned off.
+- 3a. Other people assigned to the task haven't finished it: the task shows as In progress until they do.
+- 5a. The board member clicks "Completed" to undo it: the system reopens the task and takes back its star. If that star was already spent on a sticker, the task can't be reopened.
 - 4a. The completion cannot be saved: the system tells the user the task could not be completed, and the use case ends without saving.
 
 ### Progress and filtering (Mavi)
@@ -276,11 +279,11 @@ Each use case is led by the team member shown in brackets. The format follows th
 #### Search for a sticker
 - **Primary actor:** A board member who wants to personalize the board
 - **Preconditions:** The user is logged in and is viewing the board.
-- **Trigger:** The board member clicks the "Add sticker" button.
+- **Trigger:** The board member clicks the "Shop" button.
 - **Success outcome:** The user sees stickers that match their search term.
 
 **Main success scenario**
-1. The board member clicks the "Add sticker" button.
+1. The board member clicks the "Shop" button.
 2. The system opens a sticker panel with a search bar.
 3. The user types a search term and submits it.
 4. The system searches for matching stickers.
@@ -288,39 +291,40 @@ Each use case is led by the team member shown in brackets. The format follows th
 
 **Extensions**
 - 3a. The search is empty: the system asks for a search term and returns to step 3.
-- 4a. The sticker search service cannot be reached: the system shows an error with a "Try again" option. If the user tries again, the use case returns to step 4; otherwise it ends.
+- 4a. The sticker search service cannot be reached: the system shows "Couldn't reach sticker search. Try again." and returns to step 3.
 - 4b. No stickers match: the system shows "No stickers found for [term]" and returns to step 3.
 
 #### Add a sticker to a board
 - **Primary actor:** A board member who wants to personalize the board
-- **Preconditions:** The user is logged in, is a member of the board, and sticker search results are showing.
+- **Preconditions:** The user is logged in, can edit the board, and sticker search results are showing.
 - **Trigger:** The user clicks a sticker in the search results.
 - **Success outcome:** The sticker is saved on the board at the chosen position, and all board members can see it.
 
 **Main success scenario**
 1. The board member clicks a sticker in the search results.
-2. The system checks that the board has at least as many completed tasks as stickers.
-3. The system places the sticker on the board at a default position.
-4. The board member drags the sticker where they want it.
+2. The system shows the sticker on the board, with Save and Cancel buttons.
+3. The board member drags the sticker where they want it and clicks "Save".
+4. The system checks that the board has a star to spend. Each finished task earns one star, and each sticker costs one.
 5. The system saves the sticker and its position to the board.
 
 **Extensions**
-- 2a. The board has reached the maximum number of stickers: the system asks the user to remove a sticker first, and the use case ends.
-- 4a. The board member does not move the sticker: it keeps its default position, and the use case continues at step 5.
-- 5a. The sticker cannot be saved: the system removes it from the view and shows an error with a try again option.
+- 3a. The board member clicks "Cancel": the sticker goes away and no star is spent.
+- 4a. The board has no stars left: the system says how many more tasks to complete.
+- 4b. The board already has 20 stickers: the system asks the user to remove one first.
+- 5a. The sticker cannot be saved: the system shows "Couldn't save the sticker. Try again."
 
 #### Remove a sticker from a board
 - **Primary actor:** A board member who wants to change how the board looks
-- **Preconditions:** The user is logged in and is viewing a board they are a member of.
-- **Trigger:** The user clicks the x on a sticker they are hovering over.
-- **Success outcome:** The sticker is removed from the board for all members.
+- **Preconditions:** The user is logged in and is viewing a board they can edit.
+- **Trigger:** The user right-clicks a sticker and picks "Remove sticker".
+- **Success outcome:** The sticker is removed from the board for all members, and the board gets its star back.
 
 **Main success scenario**
-1. The user clicks the x on a sticker.
+1. The user right-clicks a sticker and picks "Remove sticker".
 2. The system asks the user to confirm.
 3. The user confirms.
 4. The system deletes the sticker from the board.
-5. The board updates without the sticker.
+5. The board updates without the sticker, and the star count goes up by one.
 
 **Extensions**
 - 3a. The user cancels: the sticker stays on the board.
@@ -347,10 +351,10 @@ Each use case is led by the team member shown in brackets. The format follows th
 |---|---|
 | `User` | An account, with a username and password. Created by `UserFactory`. |
 | `Board` | A shared space with a title, an owner, members and their permissions, tasks, and placed stickers (up to 20). Created by `BoardFactory`. |
-| `Task` | A to-do item with a name, description, deadline, colour, status and assignees. Tracks which assignees have completed it. Created by `TaskFactory`. |
+| `Task` | A to-do item with a name, description, deadline, colour, status, assignees and, for shared tasks, a list name. Tracks which assignees have completed it. Created by `TaskFactory`. |
 | `TaskStatus` | To do, In progress or Done. |
 | `Permission` | Whether a board member can view or edit the board. |
-| `Invitation` | An invitation for a user to join a board, with the permission they will have. |
+| `Invitation` | A record of who was invited to a board, and with which permission. |
 | `Sticker` | A sticker found through sticker search: an id, a title and an image URL. |
 | `PlacedSticker` | A sticker placed on a board at an x, y position, with who added it. Created by `PlacedStickerFactory`. |
 
@@ -364,17 +368,20 @@ Each use case is led by the team member shown in brackets. The format follows th
 
 **Pixabay API**
 - **Documentation:** https://pixabay.com/api/docs/
-- **How it is used:** Sticker search also asks Pixabay for matching images, and the results from both sources are combined into one grid. Searches are cached so repeating a search doesn't call the APIs again.
+- **How it is used:** Sticker search also asks Pixabay for matching images, and the results from both sources are combined into one grid. Searches are cached so repeating a search doesn't call the APIs again. When a Pixabay image is placed on a board, the image itself is saved with the board.
 
 **Firebase Realtime Database** (REST API)
 - **Documentation:** https://firebase.google.com/docs/reference/rest/database
-- **How it is used:** Boards, with their tasks, members and stickers, are saved to and loaded from Firebase as JSON, so every member of a board sees the same data on their own computer.
+- **How it is used:** Accounts and boards, with their tasks, members and stickers, are saved to and loaded from Firebase as JSON, so every member of a board sees the same data on their own computer.
 
 ---
 
 ## Design
 
-- **UML class diagram:** [`docs/DoGether_CA_UML.pdf`](docs/DoGether_CA_UML.pdf). Page 1 shows every use case together, and pages 2–7 show each team member's use cases on their own. (This is our planned design; the code may differ in small ways as we build it.)
+- **UML class diagram:** [`docs/DoGether_CA_UML.pdf`](docs/DoGether_CA_UML.pdf). Page 1 shows every use case together, and pages 2–7 show each team member's main use cases on their own. It matches the current code; simple getters, setters and Swing widgets are mostly left out to keep it readable.
+
+[![Complete UML class diagram of DoGether](docs/DoGether_CA_UML.png)](docs/DoGether_CA_UML.pdf)
+
 - **Clean Architecture:** the code is split into layers, and each layer only depends on the ones inside it:
 
 ```
@@ -385,7 +392,7 @@ src/main/java/
 ├── interface_adapter/   Controllers, presenters, view models and their states
 ├── data_access/         Firebase storage and the GIPHY/Pixabay sticker search
 ├── view/                Swing views
-└── app/Main.java        Builds everything and opens the window
+└── app/                 AppBuilder connects everything, and Main opens the window
 ```
 
 ---
@@ -416,15 +423,35 @@ naming, imports, braces, whitespace, and common bug checks. Run them from the pr
 (requires Java 11+):
 
 ```bash
-mvn org.apache.maven.plugins:maven-checkstyle-plugin:3.3.1:check -Dcheckstyle.config.location=checkstyle.xml -Dcheckstyle.consoleOutput=true -Dcheckstyle.includeTestSourceDirectory=true -Dcheckstyle.failOnViolation=false -Dcheckstyle.violationSeverity=error
+mvn org.apache.maven.plugins:maven-checkstyle-plugin:3.3.1:check -Dcheckstyle.config.location=checkstyle.xml -Dcheckstyle.consoleOutput=true -Dcheckstyle.failOnViolation=false -Dcheckstyle.violationSeverity=error
 ```
 
-Problems are listed as `[WARN]` lines and never fail the build. For warnings inside IntelliJ,
-install the **CheckStyle-IDEA** plugin and add `checkstyle.xml` as a configuration file
-(Settings → Tools → Checkstyle).
+Problems are listed as `[WARN]` lines and never fail the build. This command checks `src/main`.
+
+To check the tests too, use IntelliJ: install the **CheckStyle-IDEA** plugin, add `checkstyle.xml` as a
+configuration file and set the scan scope to include tests (Settings → Tools → Checkstyle), then open the
+**CheckStyle** tab, pick that configuration and click **Check Project**. The project has 0 warnings.
 
 ---
 
 ## Screenshots
 
-Coming soon, once the screens are connected in `Main`.
+| Sign up | Log in |
+|---|---|
+| ![Sign up page](docs/screenshots/signup.png) | ![Log in page](docs/screenshots/login.png) |
+
+**Dashboard**
+
+![Dashboard with two boards](docs/screenshots/dashboard.png)
+
+**Create a board**
+
+![Create board page with a title and members to invite](docs/screenshots/create-board.png)
+
+**Board, with progress, filter, lists and stars**
+
+![Board with task lists, progress, filter and stars](docs/screenshots/board.png)
+
+| Add a task | Sticker shop |
+|---|---|
+| ![Task editor](docs/screenshots/task-editor.png) | ![Sticker shop with search](docs/screenshots/sticker-shop.png) |
