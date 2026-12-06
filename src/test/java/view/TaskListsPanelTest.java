@@ -78,10 +78,30 @@ class TaskListsPanelTest {
     }
 
     @Test
-    void eachStatusHasItsOwnMarker() {
-        assertEquals("○", TaskListsPanel.marker(TaskStatus.TO_DO));
-        assertEquals("◐", TaskListsPanel.marker(TaskStatus.IN_PROGRESS));
-        assertEquals("✓", TaskListsPanel.marker(TaskStatus.DONE));
+    void eachStatusHasItsOwnDrawnMarker() {
+        assertEquals(StatusIcon.Shape.RING, TaskListsPanel.marker(TaskStatus.TO_DO, false).getShape());
+        assertEquals(StatusIcon.Shape.HALF, TaskListsPanel.marker(TaskStatus.IN_PROGRESS, false).getShape());
+        assertEquals(StatusIcon.Shape.FILLED_TICK, TaskListsPanel.marker(TaskStatus.DONE, false).getShape());
+    }
+
+    @Test
+    void doingYourPartShowsALighterTick() {
+        final StatusIcon mine = TaskListsPanel.marker(TaskStatus.TO_DO, true);
+        final StatusIcon done = TaskListsPanel.marker(TaskStatus.DONE, false);
+
+        assertEquals(StatusIcon.Shape.FILLED_TICK, mine.getShape());
+        assertFalse(mine.getColour().equals(done.getColour()));
+    }
+
+    @Test
+    void markersPaintWithoutAFont() {
+        final java.awt.image.BufferedImage image =
+                new java.awt.image.BufferedImage(20, 20, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        final java.awt.Graphics2D g = image.createGraphics();
+        TaskListsPanel.marker(TaskStatus.DONE, false).paintIcon(null, g, 0, 0);
+        g.dispose();
+
+        assertTrue((image.getRGB(2, 8) >>> 24) > 0);
     }
 
     @Test
@@ -230,7 +250,7 @@ class TaskListsPanelTest {
     }
 
     @Test
-    void aTaskYouCompletedShowsAnUndoButton() {
+    void clickingCompletedAgainMarksItNotDone() {
         final String[] undone = new String[1];
         viewModel.setTaskIds(List.of("t1"));
         viewModel.setTaskNames(List.of("Finish README"));
@@ -241,9 +261,10 @@ class TaskListsPanelTest {
         panel.setPersonalCompletion("mavi", java.util.Set.of("t1"));
         viewModel.firePropertyChanged();
 
-        final javax.swing.JButton undo = findButton(panel.getCards(), TaskListsPanel.UNDO_TEXT);
-        assertTrue(undo.isEnabled());
-        undo.doClick();
+        final javax.swing.JButton completed = findButton(panel.getCards(), TaskListsPanel.COMPLETED_TEXT);
+        assertTrue(completed.isEnabled());
+        assertTrue(completed.getIcon() instanceof StatusIcon);
+        completed.doClick();
 
         assertEquals("t1", undone[0]);
     }
@@ -263,7 +284,7 @@ class TaskListsPanelTest {
     }
 
     @Test
-    void withoutAnUndoActionACompletedTaskShowsDone() {
+    void withoutAnUndoActionCompletedCantBeClicked() {
         viewModel.setTaskIds(List.of("t1"));
         viewModel.setTaskNames(List.of("Finish README"));
         viewModel.setTaskStatuses(List.of(TaskStatus.DONE));
@@ -272,8 +293,7 @@ class TaskListsPanelTest {
         panel.setPersonalCompletion("mavi", java.util.Set.of("t1"));
         viewModel.firePropertyChanged();
 
-        assertEquals(null, findButton(panel.getCards(), TaskListsPanel.UNDO_TEXT));
-        assertFalse(findButton(panel.getCards(), "✓ Done").isEnabled());
+        assertFalse(findButton(panel.getCards(), TaskListsPanel.COMPLETED_TEXT).isEnabled());
     }
 
     private static javax.swing.JButton findButton(java.awt.Container root, String text) {

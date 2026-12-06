@@ -61,8 +61,10 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     static final String NO_TASKS_TEXT = "No tasks yet. Add one to get started!";
     /** Shown when the board has tasks but none match the filter. */
     static final String NO_MATCHES_TEXT = "No tasks match this filter.";
-    /** Text of the button that takes back your completion of a task. */
-    static final String UNDO_TEXT = "↺ Undo";
+    /** Text of the button on a task you haven't finished yet. */
+    static final String COMPLETE_TEXT = "Complete";
+    /** Text of the button on a task you finished. Clicking it again marks it not done. */
+    static final String COMPLETED_TEXT = "Completed";
 
     private static final int CARD_WIDTH = 270;
     private static final int GAP = 20;
@@ -83,7 +85,8 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     private static final int VERTICAL_GAP = 8;
     private static final int INFO_GAP = 5;
     private static final float CARD_TITLE_SIZE = 21f;
-    private static final float ICON_SIZE = 17f;
+    private static final int ICON_SIZE = 17;
+    private static final int TICK_SIZE = 12;
     private static final float BODY_SIZE = 14f;
     private static final float SMALL_SIZE = 12f;
     private static final float STATUS_SIZE = 11f;
@@ -144,7 +147,7 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     }
 
     /**
-     * Connects the undo action, so a task you completed shows an Undo button.
+     * Connects the undo action, so clicking Completed on a task you finished marks it not done.
      *
      * @param listener the undo callback receiving the task ID
      */
@@ -350,16 +353,7 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     }
 
     private JLabel buildStatusIcon(TaskStatus status, boolean myPartDone) {
-        final JLabel icon;
-        if (myPartDone) {
-            icon = new JLabel(marker(TaskStatus.DONE));
-            icon.setForeground(MY_PART_DONE_COLOR);
-        } else {
-            icon = new JLabel(marker(status));
-            icon.setForeground(status == TaskStatus.DONE ? DONE_COLOR : Theme.MUTED);
-        }
-        icon.setFont(Theme.getBodyFont(Font.BOLD, ICON_SIZE));
-        return icon;
+        return new JLabel(marker(status, myPartDone));
     }
 
     private JLabel buildStatusLabel(TaskStatus status, boolean myPartDone) {
@@ -423,13 +417,16 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
         final boolean assigned = currentUsername != null && assignees.contains(currentUsername);
         final JButton complete;
         if (completed && taskUndoListener != null) {
-            // You already finished this task, so the button takes it back instead.
-            complete = actionButton(UNDO_TEXT, Theme.BUTTER);
-            complete.setToolTipText("Mark this task as not done");
+            // You already finished this task: the button stays green and clicking it again
+            // marks it not done.
+            complete = actionButton(COMPLETED_TEXT, Theme.MINT);
+            complete.setIcon(StatusIcon.tick(TICK_SIZE, DONE_COLOR));
+            complete.setIconTextGap(INFO_GAP);
+            complete.setToolTipText("Click again to mark it not done");
             complete.setEnabled(assigned);
             complete.addActionListener(event -> taskUndoListener.accept(taskId));
         } else {
-            complete = actionButton(completed ? "✓ Done" : "Complete", Theme.MINT);
+            complete = actionButton(completed ? COMPLETED_TEXT : COMPLETE_TEXT, Theme.MINT);
             complete.setEnabled(!completed && assigned);
             complete.addActionListener(event -> taskCompleteListener.accept(taskId));
         }
@@ -487,21 +484,25 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     }
 
     /**
-     * A small symbol for each status: an empty circle, a half circle or a tick.
+     * The drawn icon shown before a task: an empty ring, a half filled ring or a tick in
+     * a circle. A task you've done your part of shows a lighter tick.
      *
      * @param status the task's status
-     * @return the symbol to show before the task name
+     * @param myPartDone whether the user has finished their part of the task
+     * @return the icon to show before the task name
      */
-    static String marker(TaskStatus status) {
-        final String symbol;
-        if (status == TaskStatus.DONE) {
-            symbol = "✓";
+    static StatusIcon marker(TaskStatus status, boolean myPartDone) {
+        final StatusIcon icon;
+        if (myPartDone) {
+            icon = StatusIcon.forStatus(TaskStatus.DONE, ICON_SIZE, MY_PART_DONE_COLOR);
+        } else if (status == TaskStatus.DONE) {
+            icon = StatusIcon.forStatus(status, ICON_SIZE, DONE_COLOR);
         } else if (status == TaskStatus.IN_PROGRESS) {
-            symbol = "◐";
+            icon = StatusIcon.forStatus(status, ICON_SIZE, IN_PROGRESS_COLOR);
         } else {
-            symbol = "○";
+            icon = StatusIcon.forStatus(status, ICON_SIZE, Theme.MUTED);
         }
-        return symbol;
+        return icon;
     }
 
     /**

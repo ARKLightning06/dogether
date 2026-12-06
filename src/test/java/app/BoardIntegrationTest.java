@@ -92,7 +92,7 @@ class BoardIntegrationTest {
     }
 
     @Test
-    void completingATaskIsSavedAndUndoTakesItBack() throws Exception {
+    void completingATaskIsSavedAndClickingCompletedTakesItBack() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             openTheBoard();
 
@@ -102,7 +102,7 @@ class BoardIntegrationTest {
             assertEquals(TaskStatus.DONE, done.getStatus());
             assertTrue(done.isCompletedBy(USER));
 
-            buttonOnTask("Build board view", "↺ Undo").doClick();
+            buttonOnTask("Build board view", "Completed").doClick();
 
             final Task undone = boards.getBoard(SampleBoard.ID).getTask(taskId("Build board view"));
             assertEquals(TaskStatus.IN_PROGRESS, undone.getStatus());
@@ -116,7 +116,7 @@ class BoardIntegrationTest {
         SwingUtilities.invokeAndWait(() -> {
             openTheBoard();
 
-            buttonOnTask("Book study room", "↺ Undo").doClick();
+            buttonOnTask("Book study room", "Completed").doClick();
 
             final Task room = boards.getBoard(SampleBoard.ID).getTask(taskId("Book study room"));
             assertEquals(TaskStatus.IN_PROGRESS, room.getStatus());
