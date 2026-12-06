@@ -39,8 +39,8 @@ import view.TaskListsPanel;
 /**
  * Builds the real app with in-memory storage and uses it the way a member would:
  * log in, open a board from the dashboard, complete a task, undo it, filter
- * the board, rename a list and move a shared task into a new one. Every step goes through the real views, controllers, interactors
- * and presenters, and the tests check what ends up saved in storage.
+ * the board, rename a list and move a shared task into a new one. Every step goes
+ * through the real views, controllers, interactors and presenters, and the tests check what ends up saved in storage.
  *
  * <p>These need a screen, since the app has a window and dialogs.
  */
