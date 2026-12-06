@@ -48,13 +48,26 @@ class BoardIntegrationTest {
     private static final String USER = "mavi";
     private static final String PASSWORD = "password123";
 
-    private InMemoryBoardDataAccessObject boards;
+    private BreakableBoards boards;
+
+    /** In-memory boards that can be told to crash while loading the dashboard. */
+    private static final class BreakableBoards extends InMemoryBoardDataAccessObject {
+        private boolean breakLoading;
+
+        @Override
+        public List<entity.Board> getBoardsForUser(String username) {
+            if (breakLoading) {
+                throw new IllegalStateException("A board couldn't be read.");
+            }
+            return super.getBoardsForUser(username);
+        }
+    }
     private JFrame frame;
 
     @BeforeEach
     void setUp() {
         assumeFalse(GraphicsEnvironment.isHeadless(), "Needs a screen.");
-        boards = new InMemoryBoardDataAccessObject();
+        boards = new BreakableBoards();
         boards.saveBoard(SampleBoard.create(USER));
         final InMemoryUserDataAccessObject users = new InMemoryUserDataAccessObject(boards);
         users.save(new UserFactory().create(USER, PASSWORD));
@@ -126,6 +139,16 @@ class BoardIntegrationTest {
             buttonOnTask("Build board view", "Completed").doClick();
             assertEquals(before, starsShown());
         });
+    }
+
+    /** Whether a part of the window is on the screen the app is showing (the window itself isn't opened). */
+    private boolean onScreen(Component component) {
+        for (Component c = component; c != null && c != frame.getContentPane(); c = c.getParent()) {
+            if (!c.isVisible()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Reads the number on the stars pill, like "★ 3". */
@@ -200,6 +223,34 @@ class BoardIntegrationTest {
         }
         SwingUtilities.invokeAndWait(() -> { });
         SwingUtilities.invokeAndWait(() -> { });
+    }
+
+    @Test
+    void backToDashboardLeavesTheBoard() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            openTheBoard();
+            final BoardView board = find(frame.getContentPane(), BoardView.class);
+            assertTrue(onScreen(board));
+
+            findButton(frame.getContentPane(), "Back to dashboard").doClick();
+
+            assertFalse(onScreen(board));
+            assertTrue(onScreen(find(frame.getContentPane(), BoardCard.class)));
+        });
+    }
+
+    @Test
+    void backToDashboardStillLeavesTheBoardWhenLoadingCrashes() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            openTheBoard();
+            final BoardView board = find(frame.getContentPane(), BoardView.class);
+            boards.breakLoading = true;
+
+            findButton(frame.getContentPane(), "Back to dashboard").doClick();
+
+            assertFalse(onScreen(board));
+            assertNotNull(findLabel(frame.getContentPane(), "Couldn't load your boards"));
+        });
     }
 
     @Test
