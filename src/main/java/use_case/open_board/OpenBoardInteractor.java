@@ -58,7 +58,8 @@ public class OpenBoardInteractor implements OpenBoardInputBoundary {
         int finishedTasks = 0;
         for (Task task : board.getTasks()) {
             tasks.add(new OpenBoardTaskData(task.getId(), task.getName(), task.getDescription(),
-                    task.getDeadline(), task.getStatus(), task.getAssignees(), task.getColour()));
+                    task.getDeadline(), task.getStatus(), task.getAssignees(), task.getColour(),
+                    task.getListName()));
             if (task.getStatus() == TaskStatus.DONE) {
                 finishedTasks++;
             }

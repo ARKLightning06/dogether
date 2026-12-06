@@ -14,6 +14,11 @@ import java.util.Set;
  * independently mark the task as complete.
  */
 public class Task {
+    /** The longest a list name can be. */
+    public static final int MAX_LIST_NAME_LENGTH = 30;
+    /** The list a task with several assignees (or none) goes in when no list name is set. */
+    public static final String SHARED_LIST = "Shared";
+
     private final String id;
     private String name;
     private String description;
@@ -22,6 +27,7 @@ public class Task {
     private TaskStatus status;
     private List<String> assignees;
     private final Set<String> completedBy;
+    private String listName;
 
     /**
      * Constructs a task with the given information.
@@ -66,6 +72,7 @@ public class Task {
         this.status = source.status;
         this.assignees = new ArrayList<>(source.assignees);
         this.completedBy = new HashSet<>(source.completedBy);
+        this.listName = source.listName;
     }
 
     /**
@@ -305,5 +312,50 @@ public class Task {
      */
     public Set<String> getCompletedBy() {
         return Set.copyOf(completedBy);
+    }
+
+    /**
+     * Returns the list this task is in. When no list name was chosen, a task with one
+     * assignee goes in that person's list and any other task goes in the shared list.
+     *
+     * @return the name of this task's list
+     */
+    public String getListName() {
+        if (listName != null) {
+            return listName;
+        }
+        if (assignees.size() == 1) {
+            return assignees.get(0) + "'s list";
+        }
+        return SHARED_LIST;
+    }
+
+    /**
+     * Returns whether a list name was chosen for this task, rather than worked out
+     * from who is assigned.
+     *
+     * @return true if a list name was chosen
+     */
+    public boolean hasChosenListName() {
+        return listName != null;
+    }
+
+    /**
+     * Puts this task in the list with the given name.
+     *
+     * @param listName the list name, or null or blank to go back to the default list
+     * @throws IllegalArgumentException if the name is longer than MAX_LIST_NAME_LENGTH
+     */
+    public void setListName(String listName) {
+        if (listName == null || listName.isBlank()) {
+            this.listName = null;
+            return;
+        }
+        final String trimmed = listName.trim();
+        if (trimmed.length() > MAX_LIST_NAME_LENGTH) {
+            throw new IllegalArgumentException(
+                    "List names can be at most " + MAX_LIST_NAME_LENGTH + " characters.");
+        }
+        this.listName = trimmed;
     }
 }

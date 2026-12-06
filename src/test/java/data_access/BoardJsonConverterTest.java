@@ -72,6 +72,21 @@ class BoardJsonConverterTest {
     }
 
     @Test
+    void keepsTheListName() {
+        final Task kitchen = new Task("t1", "Wash dishes", "", null, "#FFFFFF", List.of("marina", "andrew"));
+        kitchen.setListName("Kitchen");
+        final Task plain = new Task("t2", "Plan menu", "", null, "#FFFFFF", List.of("marina"));
+        board.addTask(kitchen);
+        board.addTask(plain);
+
+        final Board loaded = roundTrip(Map.of(), new HashMap<>());
+
+        assertEquals("Kitchen", loaded.getTask("t1").getListName());
+        assertFalse(loaded.getTask("t2").hasChosenListName());
+        assertEquals("marina's list", loaded.getTask("t2").getListName());
+    }
+
+    @Test
     void keepsGiphyStickerLink() {
         board.addSticker(new PlacedSticker("p1", new Sticker("giphy1", "cat", "https://media.giphy.com/c.gif"),
                 40, 60, "marina"));

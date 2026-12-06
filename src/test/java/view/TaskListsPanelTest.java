@@ -263,6 +263,78 @@ class TaskListsPanelTest {
     }
 
     @Test
+    void renamingAListAsksForANameAndPassesItOn() {
+        final String[] renamed = new String[2];
+        viewModel.setMembers(java.util.Map.of("mavi", entity.Permission.EDIT));
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Wash dishes"));
+        viewModel.setTaskListNames(List.of("Shared"));
+        panel.setTaskCompleteListener(id -> { });
+        panel.setPersonalCompletion("mavi", java.util.Set.of());
+        panel.setNamePrompt((question, current, choices) -> "Kitchen");
+        panel.setListRenameListener((oldName, newName) -> {
+            renamed[0] = oldName;
+            renamed[1] = newName;
+        });
+
+        panel.askToRename("Shared");
+
+        assertEquals("Shared", renamed[0]);
+        assertEquals("Kitchen", renamed[1]);
+    }
+
+    @Test
+    void cancellingTheRenameChangesNothing() {
+        final boolean[] called = {false};
+        panel.setNamePrompt((question, current, choices) -> null);
+        panel.setListRenameListener((oldName, newName) -> called[0] = true);
+
+        panel.askToRename("Shared");
+
+        assertFalse(called[0]);
+    }
+
+    @Test
+    void theMoveButtonOffersTheBoardsListsAndPassesTheChoiceOn() {
+        final String[] moved = new String[2];
+        final List<List<String>> offered = new java.util.ArrayList<>();
+        viewModel.setMembers(java.util.Map.of("mavi", entity.Permission.EDIT));
+        viewModel.setTaskIds(List.of("t1", "t2"));
+        viewModel.setTaskNames(List.of("Wash dishes", "Bins"));
+        viewModel.setTaskListNames(List.of("Kitchen", "Shared"));
+        viewModel.setTaskAssignees(List.of(List.of("mavi"), List.of("mavi")));
+        panel.setTaskCompleteListener(id -> { });
+        panel.setPersonalCompletion("mavi", java.util.Set.of());
+        panel.setNamePrompt((question, current, choices) -> {
+            offered.add(choices);
+            return "Trash";
+        });
+        panel.setTaskMoveListener((id, listName) -> {
+            moved[0] = id;
+            moved[1] = listName;
+        });
+        viewModel.firePropertyChanged();
+
+        findButton(panel.getCards(), TaskListsPanel.MOVE_TEXT).doClick();
+
+        assertEquals(List.of(List.of("Kitchen", "Shared")), offered);
+        assertEquals("Trash", moved[1]);
+    }
+
+    @Test
+    void viewOnlyMembersCantMoveTasks() {
+        viewModel.setMembers(java.util.Map.of("mavi", entity.Permission.VIEW));
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Wash dishes"));
+        panel.setTaskCompleteListener(id -> { });
+        panel.setTaskMoveListener((id, listName) -> { });
+        panel.setPersonalCompletion("mavi", java.util.Set.of());
+        viewModel.firePropertyChanged();
+
+        assertFalse(findButton(panel.getCards(), TaskListsPanel.MOVE_TEXT).isEnabled());
+    }
+
+    @Test
     void withoutAnUndoActionACompletedTaskShowsDone() {
         viewModel.setTaskIds(List.of("t1"));
         viewModel.setTaskNames(List.of("Finish README"));

@@ -35,11 +35,7 @@ final class BoardLoader {
         for (Task task : board.getTasks()) {
             ids.add(task.getId());
             names.add(task.getName());
-            if (task.getAssignees().size() == 1) {
-                lists.add(task.getAssignees().get(0) + "'s list");
-            } else {
-                lists.add("Shared");
-            }
+            lists.add(task.getListName());
             deadlines.add(task.getDeadline());
             statuses.add(task.getStatus());
             assignees.add(task.getAssignees());

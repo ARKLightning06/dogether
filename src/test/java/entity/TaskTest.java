@@ -331,4 +331,65 @@ class TaskTest {
     void testUnmarkCompleteByUnassignedUser() {
         assertThrows(IllegalArgumentException.class, () -> task.unmarkCompleteBy(USER_THREE));
     }
+
+    /**
+     * Tests that a task with one assignee goes in that person's list by default.
+     */
+    @Test
+    void testDefaultListForOneAssignee() {
+        final Task solo = new Task("t2", NAME, DESCRIPTION, null, COLOUR, List.of(USER_ONE));
+
+        assertEquals("Mostafa's list", solo.getListName());
+        assertFalse(solo.hasChosenListName());
+    }
+
+    /**
+     * Tests that a task with several assignees goes in the shared list by default.
+     */
+    @Test
+    void testDefaultListForSeveralAssignees() {
+        assertEquals(Task.SHARED_LIST, task.getListName());
+    }
+
+    /**
+     * Tests that a chosen list name is trimmed and used.
+     */
+    @Test
+    void testSetListName() {
+        task.setListName("  Kitchen ");
+
+        assertEquals("Kitchen", task.getListName());
+        assertTrue(task.hasChosenListName());
+    }
+
+    /**
+     * Tests that a blank list name goes back to the default list.
+     */
+    @Test
+    void testBlankListNameGoesBackToDefault() {
+        task.setListName("Kitchen");
+
+        task.setListName(" ");
+
+        assertEquals(Task.SHARED_LIST, task.getListName());
+    }
+
+    /**
+     * Tests that a list name that is too long is rejected.
+     */
+    @Test
+    void testListNameTooLong() {
+        assertThrows(IllegalArgumentException.class,
+                () -> task.setListName("x".repeat(Task.MAX_LIST_NAME_LENGTH + 1)));
+    }
+
+    /**
+     * Tests that copying a task keeps its list name.
+     */
+    @Test
+    void testCopyKeepsListName() {
+        task.setListName("Kitchen");
+
+        assertEquals("Kitchen", new Task(task).getListName());
+    }
 }
