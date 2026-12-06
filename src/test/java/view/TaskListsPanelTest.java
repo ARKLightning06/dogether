@@ -1,6 +1,7 @@
 package view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import entity.TaskStatus;
@@ -8,8 +9,10 @@ import interface_adapter.board.BoardState;
 import interface_adapter.board.BoardViewModel;
 import java.time.LocalDate;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.awt.Color;
 import java.awt.event.MouseEvent;
 import javax.swing.JPanel;
 import javax.swing.JLabel;
@@ -75,10 +78,30 @@ class TaskListsPanelTest {
     }
 
     @Test
-    void eachStatusHasItsOwnMarker() {
-        assertEquals("○", TaskListsPanel.marker(TaskStatus.TO_DO));
-        assertEquals("◐", TaskListsPanel.marker(TaskStatus.IN_PROGRESS));
-        assertEquals("✓", TaskListsPanel.marker(TaskStatus.DONE));
+    void eachStatusHasItsOwnDrawnMarker() {
+        assertEquals(StatusIcon.Shape.RING, TaskListsPanel.marker(TaskStatus.TO_DO, false).getShape());
+        assertEquals(StatusIcon.Shape.HALF, TaskListsPanel.marker(TaskStatus.IN_PROGRESS, false).getShape());
+        assertEquals(StatusIcon.Shape.FILLED_TICK, TaskListsPanel.marker(TaskStatus.DONE, false).getShape());
+    }
+
+    @Test
+    void doingYourPartShowsALighterTick() {
+        final StatusIcon mine = TaskListsPanel.marker(TaskStatus.TO_DO, true);
+        final StatusIcon done = TaskListsPanel.marker(TaskStatus.DONE, false);
+
+        assertEquals(StatusIcon.Shape.FILLED_TICK, mine.getShape());
+        assertFalse(mine.getColour().equals(done.getColour()));
+    }
+
+    @Test
+    void markersPaintWithoutAFont() {
+        final java.awt.image.BufferedImage image =
+                new java.awt.image.BufferedImage(20, 20, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        final java.awt.Graphics2D g = image.createGraphics();
+        TaskListsPanel.marker(TaskStatus.DONE, false).paintIcon(null, g, 0, 0);
+        g.dispose();
+
+        assertTrue((image.getRGB(2, 8) >>> 24) > 0);
     }
 
     @Test
@@ -104,5 +127,232 @@ class TaskListsPanelTest {
                 0, 0, 1, 1, 1, false));
 
         assertEquals(List.of("t2"), clicked);
+    }
+
+    @Test
+    void filteringHidesTasksThatDontMatchAndEmptyLists() {
+        viewModel.setTaskIds(List.of("t1", "t2", "t3"));
+        viewModel.setTaskNames(List.of("Buy milk", "Walk dog", "Clean fridge"));
+        viewModel.setTaskListNames(List.of("Shared", "mavi's list", "Shared"));
+        viewModel.setVisibleTaskIds(List.of("t1", "t3"));
+        viewModel.setFiltered(true);
+
+        final Map<String, List<Integer>> lists = TaskListsPanel.groupByList(viewModel.getState());
+
+        assertEquals(List.of("Shared"), List.copyOf(lists.keySet()));
+        assertEquals(List.of(0, 2), lists.get("Shared"));
+    }
+
+    @Test
+    void showsEveryTaskUntilAFilterHasRun() {
+        viewModel.setTaskIds(List.of("t1", "t2"));
+        viewModel.setTaskListNames(List.of("Shared", "mavi's list"));
+
+        assertEquals(2, TaskListsPanel.groupByList(viewModel.getState()).size());
+    }
+
+    @Test
+    void showsAMessageWhenNoTasksMatchTheFilter() {
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Buy milk"));
+        viewModel.setVisibleTaskIds(Collections.emptyList());
+        viewModel.setFiltered(true);
+        viewModel.firePropertyChanged();
+
+        final JLabel message = (JLabel) panel.getCards().getComponent(0);
+        assertEquals(TaskListsPanel.NO_MATCHES_TEXT, message.getText());
+    }
+
+    @Test
+    void aListKeepsItsColourWhenTheOrderChanges() {
+        viewModel.setTaskIds(List.of("t1", "t2"));
+        viewModel.setTaskNames(List.of("Buy milk", "Walk dog"));
+        viewModel.setTaskListNames(List.of("Shared", "mavi's list"));
+        viewModel.firePropertyChanged();
+        final Color before = panel.getCards().getComponent(1).getBackground();
+
+        viewModel.setTaskListNames(List.of("mavi's list", "Shared"));
+        viewModel.firePropertyChanged();
+
+        assertEquals(before, panel.getCards().getComponent(0).getBackground());
+    }
+
+    @Test
+    void differentListsGetDifferentColours() {
+        viewModel.setTaskIds(List.of("t1", "t2", "t3", "t4"));
+        viewModel.setTaskListNames(List.of("Shared", "andrew's list", "mavi's list", "marina's list"));
+
+        final Map<String, Color> colours = TaskListsPanel.coloursByList(viewModel.getState());
+
+        assertEquals(4, new HashSet<>(colours.values()).size());
+    }
+
+    @Test
+    void filteringDoesNotChangeAListsColour() {
+        viewModel.setTaskIds(List.of("t1", "t2"));
+        viewModel.setTaskListNames(List.of("andrew's list", "mavi's list"));
+        final Color before = TaskListsPanel.coloursByList(viewModel.getState()).get("mavi's list");
+
+        viewModel.setVisibleTaskIds(List.of("t2"));
+        viewModel.setFiltered(true);
+
+        assertEquals(before, TaskListsPanel.coloursByList(viewModel.getState()).get("mavi's list"));
+    }
+
+    @Test
+    void columnLayoutPutsTheNextCardUnderTheShortestColumn() {
+        final JPanel parent = new JPanel(new TaskListsPanel.CardColumnLayout(10));
+        final JPanel tall = sized(100, 300);
+        final JPanel shortCard = sized(100, 50);
+        final JPanel third = sized(100, 50);
+        parent.add(tall);
+        parent.add(shortCard);
+        parent.add(third);
+        parent.setSize(2 * 270 + 3 * 10, 1000);
+
+        parent.doLayout();
+
+        assertEquals(tall.getY(), shortCard.getY());
+        assertEquals(shortCard.getX(), third.getX());
+        assertTrue(third.getY() > shortCard.getY());
+    }
+
+    private static JPanel sized(int width, int height) {
+        final JPanel card = new JPanel();
+        card.setPreferredSize(new java.awt.Dimension(width, height));
+        return card;
+    }
+
+    @Test
+    void doingYourPartOfASharedTaskShowsItOnTheRow() {
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Finish README"));
+        viewModel.setTaskStatuses(List.of(TaskStatus.TO_DO));
+        viewModel.setTaskAssignees(List.of(List.of("mavi", "andrew")));
+        panel.setTaskCompleteListener(id -> { });
+        panel.setPersonalCompletion("mavi", java.util.Set.of("t1"));
+        viewModel.firePropertyChanged();
+
+        assertTrue(hasLabel(panel.getCards(), "To do" + TaskListsPanel.MY_PART_DONE_SUFFIX));
+    }
+
+    @Test
+    void aTaskYouHaventDoneShowsJustItsStatus() {
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Finish README"));
+        viewModel.setTaskStatuses(List.of(TaskStatus.TO_DO));
+        viewModel.setTaskAssignees(List.of(List.of("mavi", "andrew")));
+        panel.setTaskCompleteListener(id -> { });
+        panel.setPersonalCompletion("mavi", java.util.Set.of());
+        viewModel.firePropertyChanged();
+
+        assertTrue(hasLabel(panel.getCards(), "To do"));
+    }
+
+    @Test
+    void clickingCompletedAgainMarksItNotDone() {
+        final String[] undone = new String[1];
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Finish README"));
+        viewModel.setTaskStatuses(List.of(TaskStatus.DONE));
+        viewModel.setTaskAssignees(List.of(List.of("mavi")));
+        viewModel.setStars(1);
+        panel.setTaskCompleteListener(id -> { });
+        panel.setTaskUndoListener(id -> undone[0] = id);
+        panel.setPersonalCompletion("mavi", java.util.Set.of("t1"));
+        viewModel.firePropertyChanged();
+
+        final javax.swing.JButton completed = findButton(panel.getCards(), TaskListsPanel.COMPLETED_TEXT);
+        assertTrue(completed.isEnabled());
+        assertTrue(completed.getIcon() instanceof StatusIcon);
+        completed.doClick();
+
+        assertEquals("t1", undone[0]);
+    }
+
+    @Test
+    void aFinishedTaskWhoseStarWasSpentCantBeReopened() {
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Finish README"));
+        viewModel.setTaskStatuses(List.of(TaskStatus.DONE));
+        viewModel.setTaskAssignees(List.of(List.of("mavi")));
+        viewModel.setStars(0);
+        panel.setTaskCompleteListener(id -> { });
+        panel.setTaskUndoListener(id -> { });
+        panel.setPersonalCompletion("mavi", java.util.Set.of("t1"));
+        viewModel.firePropertyChanged();
+
+        final javax.swing.JButton completed = findButton(panel.getCards(), TaskListsPanel.COMPLETED_TEXT);
+        assertFalse(completed.isEnabled());
+        assertEquals(TaskListsPanel.STAR_SPENT_TEXT, completed.getToolTipText());
+    }
+
+    @Test
+    void yourPartOfATaskInProgressCanBeTakenBackWithNoStarsLeft() {
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Finish README"));
+        viewModel.setTaskStatuses(List.of(TaskStatus.IN_PROGRESS));
+        viewModel.setTaskAssignees(List.of(List.of("mavi", "andrew")));
+        viewModel.setStars(0);
+        panel.setTaskCompleteListener(id -> { });
+        panel.setTaskUndoListener(id -> { });
+        panel.setPersonalCompletion("mavi", java.util.Set.of("t1"));
+        viewModel.firePropertyChanged();
+
+        assertTrue(findButton(panel.getCards(), TaskListsPanel.COMPLETED_TEXT).isEnabled());
+    }
+
+    @Test
+    void drawingBeforeTheUserIsKnownDoesNotCrash() {
+        viewModel.setMembers(java.util.Map.of("mavi", entity.Permission.EDIT));
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Finish README"));
+        viewModel.setTaskStatuses(List.of(TaskStatus.TO_DO));
+        viewModel.setTaskAssignees(List.of(List.of("mavi")));
+        panel.setTaskCompleteListener(id -> { });
+
+        viewModel.firePropertyChanged();
+
+        assertEquals(1, panel.getCards().getComponentCount());
+    }
+
+    @Test
+    void withoutAnUndoActionCompletedCantBeClicked() {
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Finish README"));
+        viewModel.setTaskStatuses(List.of(TaskStatus.DONE));
+        viewModel.setTaskAssignees(List.of(List.of("mavi")));
+        panel.setTaskCompleteListener(id -> { });
+        panel.setPersonalCompletion("mavi", java.util.Set.of("t1"));
+        viewModel.firePropertyChanged();
+
+        assertFalse(findButton(panel.getCards(), TaskListsPanel.COMPLETED_TEXT).isEnabled());
+    }
+
+    private static javax.swing.JButton findButton(java.awt.Container root, String text) {
+        for (java.awt.Component child : root.getComponents()) {
+            if (child instanceof javax.swing.JButton && text.equals(((javax.swing.JButton) child).getText())) {
+                return (javax.swing.JButton) child;
+            }
+            if (child instanceof java.awt.Container) {
+                final javax.swing.JButton found = findButton((java.awt.Container) child, text);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean hasLabel(java.awt.Container root, String text) {
+        for (java.awt.Component child : root.getComponents()) {
+            if (child instanceof JLabel && text.equals(((JLabel) child).getText())) {
+                return true;
+            }
+            if (child instanceof java.awt.Container && hasLabel((java.awt.Container) child, text)) {
+                return true;
+            }
+        }
+        return false;
     }
 }

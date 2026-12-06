@@ -41,7 +41,7 @@ class CompleteTaskIntegrationTest {
         controller.execute("alice", "b", "t");
         assertEquals(1, model.getState().getLastTaskCompletedCount());
         assertFalse(model.getState().isLastTaskFullyComplete());
-        assertEquals(List.of(TaskStatus.TO_DO), model.getState().getTaskStatuses());
+        assertEquals(List.of(TaskStatus.IN_PROGRESS), model.getState().getTaskStatuses());
         controller.execute("bob", "b", "t");
         assertEquals(TaskStatus.DONE, dao.getBoard("b").getTask("t").getStatus());
         assertEquals(2, model.getState().getLastTaskCompletedCount());

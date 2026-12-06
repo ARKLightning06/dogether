@@ -26,12 +26,14 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -55,6 +57,16 @@ import javax.swing.plaf.basic.BasicScrollBarUI;
 public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     /** The list a task goes in when no presenter has said which list it belongs to. */
     static final String DEFAULT_LIST = "Shared";
+    /** Shown when the board has no tasks at all. */
+    static final String NO_TASKS_TEXT = "No tasks yet. Add one to get started!";
+    /** Shown when the board has tasks but none match the filter. */
+    static final String NO_MATCHES_TEXT = "No tasks match this filter.";
+    /** Text of the button on a task you haven't finished yet. */
+    static final String COMPLETE_TEXT = "Complete";
+    /** Text of the button on a task you finished. Clicking it again marks it not done. */
+    static final String COMPLETED_TEXT = "Completed";
+    /** Why Completed can't be clicked on a finished task whose star was spent. */
+    static final String STAR_SPENT_TEXT = "This task's star was spent on a sticker, so it can't be reopened";
 
     private static final int CARD_WIDTH = 270;
     private static final int GAP = 20;
@@ -75,20 +87,26 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     private static final int VERTICAL_GAP = 8;
     private static final int INFO_GAP = 5;
     private static final float CARD_TITLE_SIZE = 21f;
-    private static final float ICON_SIZE = 17f;
+    private static final int ICON_SIZE = 17;
+    private static final int TICK_SIZE = 12;
     private static final float BODY_SIZE = 14f;
     private static final float SMALL_SIZE = 12f;
     private static final float STATUS_SIZE = 11f;
     private static final Color DONE_COLOR = new Color(0x38734E);
     private static final Color IN_PROGRESS_COLOR = new Color(0x92651F);
+    /** A lighter green than DONE_COLOR, for "you've finished your part". */
+    private static final Color MY_PART_DONE_COLOR = new Color(0x6BB892);
+    /** Added after the status when the user has done their part of a shared task. */
+    static final String MY_PART_DONE_SUFFIX = " · your part done";
     private static final DateTimeFormatter DEADLINE_FORMAT =
             DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
 
     private final BoardViewModel viewModel;
     private final JPanel cards = new CardsPanel();
-    private final JLabel emptyLabel = new JLabel("No tasks yet. Add one to get started!");
+    private final JLabel emptyLabel = new JLabel(NO_TASKS_TEXT);
     private Consumer<String> taskClickListener = taskId -> { };
     private Consumer<String> taskCompleteListener;
+    private Consumer<String> taskUndoListener;
     private Set<String> completedByUser = Collections.emptySet();
     private String currentUsername;
 
@@ -131,6 +149,16 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     }
 
     /**
+     * Connects the undo action, so clicking Completed on a task you finished marks it not done.
+     *
+     * @param listener the undo callback receiving the task ID
+     */
+    public void setTaskUndoListener(Consumer<String> listener) {
+        taskUndoListener = listener;
+        redraw();
+    }
+
+    /**
      * Updates the personal completion markers from the loaded board.
      *
      * @param username the logged-in user's username
@@ -161,21 +189,52 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
      * Groups the board's tasks by list, keeping the order each list first appears in.
      * The lists in BoardState run parallel to taskIds; if a presenter filled taskIds but
      * not the others (for example AddTask), the task still shows, in the default list.
+     * Once a filter has run, only the tasks in visibleTaskIds are kept, so a list
+     * with no matching tasks is left out.
      *
      * @param state the board state to read
      * @return list name to the indexes of its tasks in taskIds
      */
     static Map<String, List<Integer>> groupByList(BoardState state) {
         final Map<String, List<Integer>> lists = new LinkedHashMap<>();
+        final List<String> listNames = listNameOfEachTask(state);
+        final Set<String> visible = new HashSet<>(state.getVisibleTaskIds());
+        for (int i = 0; i < listNames.size(); i++) {
+            if (!state.isFiltered() || visible.contains(state.getTaskIds().get(i))) {
+                lists.computeIfAbsent(listNames.get(i), key -> new ArrayList<>()).add(i);
+            }
+        }
+        return lists;
+    }
+
+    /**
+     * Picks a colour for each list from its place in alphabetical order, so lists
+     * next to each other get different colours, and a list keeps its colour when
+     * tasks are added, moved or filtered. Colours only shift when a list is created.
+     *
+     * @param state the board state; every list counts, even ones the filter hides
+     * @return list name to its pastel
+     */
+    static Map<String, Color> coloursByList(BoardState state) {
+        final List<String> names = new ArrayList<>(new TreeSet<>(listNameOfEachTask(state)));
+        final Map<String, Color> colours = new HashMap<>();
+        for (int i = 0; i < names.size(); i++) {
+            colours.put(names.get(i), Theme.getPastel(i));
+        }
+        return colours;
+    }
+
+    private static List<String> listNameOfEachTask(BoardState state) {
         final List<String> listNames = state.getTaskListNames();
+        final List<String> result = new ArrayList<>();
         for (int i = 0; i < state.getTaskIds().size(); i++) {
             String listName = DEFAULT_LIST;
             if (i < listNames.size() && listNames.get(i) != null && !listNames.get(i).isBlank()) {
                 listName = listNames.get(i);
             }
-            lists.computeIfAbsent(listName, key -> new ArrayList<>()).add(i);
+            result.add(listName);
         }
-        return lists;
+        return result;
     }
 
     /**
@@ -203,13 +262,16 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
         cards.removeAll();
         final Map<String, List<Integer>> lists = groupByList(state);
         if (lists.isEmpty()) {
+            if (state.isFiltered() && !state.getTaskIds().isEmpty()) {
+                emptyLabel.setText(NO_MATCHES_TEXT);
+            } else {
+                emptyLabel.setText(NO_TASKS_TEXT);
+            }
             cards.add(emptyLabel);
         }
-        int colourIndex = 0;
+        final Map<String, Color> colours = coloursByList(state);
         for (Map.Entry<String, List<Integer>> list : lists.entrySet()) {
-            cards.add(buildCard(
-                    list.getKey(), list.getValue(), state, Theme.getPastel(colourIndex)));
-            colourIndex++;
+            cards.add(buildCard(list.getKey(), list.getValue(), state, colours.get(list.getKey())));
         }
         cards.revalidate();
         repaint();
@@ -253,20 +315,24 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
         body.setBorder(BorderFactory.createEmptyBorder(
                 ROW_PADDING, ROW_PADDING, ROW_PADDING, ROW_PADDING));
 
+        // On a shared task, finishing your part doesn't make the task Done until
+        // everyone has, so the row shows a lighter tick to say your part is done.
+        final boolean myPartDone = status != TaskStatus.DONE && completedByUser.contains(taskId);
         final JLabel nameLabel = buildNameLabel(state, index, status);
-        final JLabel icon = buildStatusIcon(status);
+        final JLabel icon = buildStatusIcon(status, myPartDone);
         final JPanel heading = new JPanel(new BorderLayout(VERTICAL_GAP, 0));
         heading.setOpaque(false);
         heading.add(icon, BorderLayout.WEST);
         heading.add(nameLabel, BorderLayout.CENTER);
         body.add(heading, BorderLayout.NORTH);
 
-        final JLabel statusLabel = buildStatusLabel(status);
+        final JLabel statusLabel = buildStatusLabel(status, myPartDone);
         final JPanel info = buildInfoPanel(statusLabel, deadline, assignees);
         body.add(info, BorderLayout.CENTER);
 
+        // The board can redraw before the user is known, and Map.of can't look up null.
         final boolean canEdit = taskCompleteListener == null
-                || state.getMembers().get(currentUsername) == Permission.EDIT;
+                || currentUsername != null && state.getMembers().get(currentUsername) == Permission.EDIT;
         attachRowClick(canEdit, taskId,
                 new Component[] {row, body, heading, nameLabel, icon, info, statusLabel});
 
@@ -288,15 +354,16 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
         return nameLabel;
     }
 
-    private JLabel buildStatusIcon(TaskStatus status) {
-        final JLabel icon = new JLabel(marker(status));
-        icon.setFont(Theme.getBodyFont(Font.BOLD, ICON_SIZE));
-        icon.setForeground(status == TaskStatus.DONE ? DONE_COLOR : Theme.MUTED);
-        return icon;
+    private JLabel buildStatusIcon(TaskStatus status, boolean myPartDone) {
+        return new JLabel(marker(status, myPartDone));
     }
 
-    private JLabel buildStatusLabel(TaskStatus status) {
-        final JLabel statusLabel = new JLabel(FilterTasksPanel.readable(status));
+    private JLabel buildStatusLabel(TaskStatus status, boolean myPartDone) {
+        String text = FilterTasksPanel.readable(status);
+        if (myPartDone) {
+            text = text + MY_PART_DONE_SUFFIX;
+        }
+        final JLabel statusLabel = new JLabel(text);
         final Color statusColor;
         if (status == TaskStatus.DONE) {
             statusColor = DONE_COLOR;
@@ -349,10 +416,29 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
         edit.setEnabled(canEdit);
         edit.addActionListener(event -> taskClickListener.accept(taskId));
         final boolean completed = completedByUser.contains(taskId);
-        final JButton complete = actionButton(completed ? "✓ Done" : "Complete", Theme.MINT);
-        complete.setEnabled(!completed && currentUsername != null
-                && assignees.contains(currentUsername));
-        complete.addActionListener(event -> taskCompleteListener.accept(taskId));
+        final boolean assigned = currentUsername != null && assignees.contains(currentUsername);
+        final JButton complete;
+        if (completed && taskUndoListener != null) {
+            // You already finished this task: the button stays green and clicking it again
+            // marks it not done.
+            complete = actionButton(COMPLETED_TEXT, Theme.MINT);
+            complete.setIcon(StatusIcon.tick(TICK_SIZE, DONE_COLOR));
+            complete.setIconTextGap(INFO_GAP);
+            // Reopening a finished task takes its star back, so it can't happen once every
+            // star on the board has been spent on stickers.
+            final BoardState state = viewModel.getState();
+            final int index = state.getTaskIds().indexOf(taskId);
+            final boolean finished = index >= 0
+                    && valueAt(state.getTaskStatuses(), index, TaskStatus.TO_DO) == TaskStatus.DONE;
+            final boolean starSpent = finished && state.getStars() <= 0;
+            complete.setToolTipText(starSpent ? STAR_SPENT_TEXT : "Click again to mark it not done");
+            complete.setEnabled(assigned && !starSpent);
+            complete.addActionListener(event -> taskUndoListener.accept(taskId));
+        } else {
+            complete = actionButton(completed ? COMPLETED_TEXT : COMPLETE_TEXT, Theme.MINT);
+            complete.setEnabled(!completed && assigned);
+            complete.addActionListener(event -> taskCompleteListener.accept(taskId));
+        }
         actions.add(edit);
         actions.add(complete);
         return actions;
@@ -377,7 +463,7 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
      */
     private static final class CardsPanel extends JPanel implements Scrollable {
         CardsPanel() {
-            super(new CardWrapLayout(GAP));
+            super(new CardColumnLayout(GAP));
         }
 
         @Override
@@ -407,21 +493,25 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     }
 
     /**
-     * A small symbol for each status: an empty circle, a half circle or a tick.
+     * The drawn icon shown before a task: an empty ring, a half filled ring or a tick in
+     * a circle. A task you've done your part of shows a lighter tick.
      *
      * @param status the task's status
-     * @return the symbol to show before the task name
+     * @param myPartDone whether the user has finished their part of the task
+     * @return the icon to show before the task name
      */
-    static String marker(TaskStatus status) {
-        final String symbol;
-        if (status == TaskStatus.DONE) {
-            symbol = "✓";
+    static StatusIcon marker(TaskStatus status, boolean myPartDone) {
+        final StatusIcon icon;
+        if (myPartDone) {
+            icon = StatusIcon.forStatus(TaskStatus.DONE, ICON_SIZE, MY_PART_DONE_COLOR);
+        } else if (status == TaskStatus.DONE) {
+            icon = StatusIcon.forStatus(status, ICON_SIZE, DONE_COLOR);
         } else if (status == TaskStatus.IN_PROGRESS) {
-            symbol = "◐";
+            icon = StatusIcon.forStatus(status, ICON_SIZE, IN_PROGRESS_COLOR);
         } else {
-            symbol = "○";
+            icon = StatusIcon.forStatus(status, ICON_SIZE, Theme.MUTED);
         }
-        return symbol;
+        return icon;
     }
 
     /**
@@ -454,13 +544,13 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     }
 
     /**
-     * Lays the cards out left to right, starting a new row when the next card
-     * doesn't fit, with every card in a row lined up at the top.
+     * Lays the cards out in columns. Each card goes under the column that is
+     * currently shortest, so a long list doesn't leave an empty gap beside it.
      */
-    static final class CardWrapLayout implements LayoutManager {
+    static final class CardColumnLayout implements LayoutManager {
         private final int gap;
 
-        CardWrapLayout(int gap) {
+        CardColumnLayout(int gap) {
             this.gap = gap;
         }
 
@@ -491,25 +581,34 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
 
         private int place(Container parent, boolean move) {
             final Insets insets = parent.getInsets();
-            final int width = resolveWidth(parent);
-            final int right = Math.max(width - insets.right - gap, 1);
-            int x = insets.left + gap;
-            int y = insets.top + gap;
-            int rowHeight = 0;
+            final int available = resolveWidth(parent) - insets.left - insets.right - gap;
+            final int columnCount = Math.max(1, available / (CARD_WIDTH + gap));
+            final int[] columnHeights = new int[columnCount];
             for (Component card : parent.getComponents()) {
                 final Dimension size = card.getPreferredSize();
-                if (x > insets.left + gap && x + size.width > right) {
-                    x = insets.left + gap;
-                    y += rowHeight + gap;
-                    rowHeight = 0;
-                }
+                final int column = shortest(columnHeights);
                 if (move) {
-                    card.setBounds(x, y, Math.min(size.width, Math.max(1, right - x)), size.height);
+                    final int x = insets.left + gap + column * (CARD_WIDTH + gap);
+                    final int y = insets.top + gap + columnHeights[column];
+                    card.setBounds(x, y, Math.min(size.width, Math.max(1, available)), size.height);
                 }
-                x += size.width + gap;
-                rowHeight = Math.max(rowHeight, size.height);
+                columnHeights[column] += size.height + gap;
             }
-            return y + rowHeight + gap + insets.bottom;
+            int tallest = 0;
+            for (int height : columnHeights) {
+                tallest = Math.max(tallest, height);
+            }
+            return insets.top + gap + tallest + insets.bottom;
+        }
+
+        private static int shortest(int[] columnHeights) {
+            int shortest = 0;
+            for (int i = 1; i < columnHeights.length; i++) {
+                if (columnHeights[i] < columnHeights[shortest]) {
+                    shortest = i;
+                }
+            }
+            return shortest;
         }
 
         private int resolveWidth(Container parent) {
@@ -533,6 +632,8 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
 
         RoundedCard(Color fill) {
             this.fill = fill;
+            // The fill is painted by hand below; the background just records it.
+            setBackground(fill);
             setOpaque(false);
         }
 

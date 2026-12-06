@@ -38,6 +38,8 @@ public class BoardState {
     private List<String> visibleTaskIds = Collections.emptyList();
     /** The names of the tasks the current filter shows (parallel to visibleTaskIds). */
     private List<String> visibleTaskNames = Collections.emptyList();
+    /** Whether a filter has run, so the board should only show visibleTaskIds. */
+    private boolean filtered;
     /** How many tasks on the whole board are done. */
     private int boardCompletedCount;
     /** How many tasks are on the whole board. */
@@ -195,6 +197,19 @@ public class BoardState {
 
     public void setVisibleTaskNames(List<String> visibleTaskNames) {
         this.visibleTaskNames = visibleTaskNames;
+    }
+
+    /**
+     * Returns whether a filter has run on this board.
+     *
+     * @return true if the board should only show the tasks in visibleTaskIds
+     */
+    public boolean isFiltered() {
+        return filtered;
+    }
+
+    public void setFiltered(boolean filtered) {
+        this.filtered = filtered;
     }
 
     public int getBoardCompletedCount() {

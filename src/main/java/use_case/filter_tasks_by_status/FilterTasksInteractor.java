@@ -2,14 +2,16 @@ package use_case.filter_tasks_by_status;
 
 import entity.Board;
 import entity.Task;
+import entity.TaskStatus;
 import java.util.ArrayList;
 import java.util.List;
 import use_case.DataAccessException;
 
 /**
  * Interactor for the FilterTasks use case.
- * Finds the tasks on a board that have a given status and, optionally,
- * are assigned to at least one of the given members.
+ * Finds the tasks on a board that have a given status (or any status, when
+ * no status is given) and, optionally, are assigned to at least one of the
+ * given members.
  *
  * <p>Fails if the board does not exist or the user is not a member of it.
  */
@@ -31,8 +33,8 @@ public class FilterTasksInteractor implements FilterTasksInputBoundary {
 
     /**
      * Filters the tasks on the requested board.
-     * A task is kept when its status equals the requested status and it
-     * matches the member filter (see {@link #membersMatch}).
+     * A task is kept when it matches the status filter (see {@link #statusMatches})
+     * and the member filter (see {@link #membersMatch}).
      *
      * @param in the user, board, status, and members to filter by
      */
@@ -60,7 +62,7 @@ public class FilterTasksInteractor implements FilterTasksInputBoundary {
         final List<String> taskNames = new ArrayList<>();
 
         for (Task task : board.getTasks()) {
-            final boolean matchesStatus = task.getStatus() == in.getStatus();
+            final boolean matchesStatus = statusMatches(task, in.getStatus());
             final boolean matchesMembers = membersMatch(task, in.getMembers());
 
             if (matchesStatus && matchesMembers) {
@@ -70,6 +72,17 @@ public class FilterTasksInteractor implements FilterTasksInputBoundary {
         }
 
         presenter.prepareSuccessView(new FilterTasksOutputData(taskIds, taskNames));
+    }
+
+    /**
+     * Checks whether a task passes the status filter.
+     *
+     * @param task   the task to check
+     * @param status the status to filter by; null means every status
+     * @return true if status is null or the task has that status
+     */
+    private boolean statusMatches(Task task, TaskStatus status) {
+        return status == null || task.getStatus() == status;
     }
 
     /**
