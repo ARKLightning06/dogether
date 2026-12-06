@@ -2,6 +2,7 @@ package use_case.undo_complete_task;
 
 import entity.Board;
 import entity.Task;
+import use_case.StarRules;
 
 /**
  * Takes back an assigned member's completion of a task, so a task marked
@@ -66,6 +67,10 @@ public class UndoCompleteTaskInteractor implements UndoCompleteTaskInputBoundary
             updatedTask.unmarkCompleteBy(username);
         } catch (IllegalArgumentException | IllegalStateException exception) {
             presenter.prepareFailView(exception.getMessage());
+            return;
+        }
+        if (StarRules.takesBackASpentStar(board, updatedBoard)) {
+            presenter.prepareFailView(StarRules.STAR_SPENT_ON_UNDO);
             return;
         }
 

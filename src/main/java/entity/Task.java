@@ -103,7 +103,8 @@ public class Task {
      * Marks this task as complete for the given user.
      *
      * <p>If every assignee has completed the task, its status
-     * automatically changes to DONE.
+     * automatically changes to DONE. Otherwise a task that was TO_DO
+     * becomes IN_PROGRESS, since someone has finished their part.
      *
      * @param username the username completing the task
      * @throws IllegalArgumentException if the user is not assigned
@@ -124,6 +125,9 @@ public class Task {
 
         if (isFullyComplete()) {
             status = TaskStatus.DONE;
+        } else if (status == TaskStatus.TO_DO) {
+            // Someone has finished their part, so the task is under way.
+            status = TaskStatus.IN_PROGRESS;
         }
     }
 

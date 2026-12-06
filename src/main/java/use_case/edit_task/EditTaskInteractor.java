@@ -2,6 +2,7 @@ package use_case.edit_task;
 
 import entity.Board;
 import entity.Task;
+import use_case.StarRules;
 import java.util.List;
 
 /**
@@ -71,6 +72,11 @@ public class EditTaskInteractor implements EditTaskInputBoundary {
         final Task updatedTask = updatedBoard.getTask(task.getId());
 
         if (!updateTask(updatedTask, inputData, assignees)) {
+            return;
+        }
+        // Adding someone to a finished task reopens it, which can't take back a spent star.
+        if (StarRules.takesBackASpentStar(board, updatedBoard)) {
+            presenter.prepareFailView(StarRules.STAR_SPENT_ON_EDIT);
             return;
         }
 

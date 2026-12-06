@@ -67,6 +67,8 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     static final String COMPLETE_TEXT = "Complete";
     /** Text of the button on a task you finished. Clicking it again marks it not done. */
     static final String COMPLETED_TEXT = "Completed";
+    /** Why Completed can't be clicked on a finished task whose star was spent. */
+    static final String STAR_SPENT_TEXT = "This task's star was spent on a sticker, so it can't be reopened";
     /** Text of the button that moves a task into another list. */
     static final String MOVE_TEXT = "Move";
 
@@ -497,8 +499,15 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
             complete = actionButton(COMPLETED_TEXT, Theme.MINT);
             complete.setIcon(StatusIcon.tick(TICK_SIZE, DONE_COLOR));
             complete.setIconTextGap(INFO_GAP);
-            complete.setToolTipText("Click again to mark it not done");
-            complete.setEnabled(assigned);
+            // Reopening a finished task takes its star back, so it can't happen once every
+            // star on the board has been spent on stickers.
+            final BoardState state = viewModel.getState();
+            final int index = state.getTaskIds().indexOf(taskId);
+            final boolean finished = index >= 0
+                    && valueAt(state.getTaskStatuses(), index, TaskStatus.TO_DO) == TaskStatus.DONE;
+            final boolean starSpent = finished && state.getStars() <= 0;
+            complete.setToolTipText(starSpent ? STAR_SPENT_TEXT : "Click again to mark it not done");
+            complete.setEnabled(assigned && !starSpent);
             complete.addActionListener(event -> taskUndoListener.accept(taskId));
         } else {
             complete = actionButton(completed ? COMPLETED_TEXT : COMPLETE_TEXT, Theme.MINT);
