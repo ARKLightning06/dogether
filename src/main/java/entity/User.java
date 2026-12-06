@@ -14,7 +14,7 @@ public class User {
      * @param password represent the user's password
      * @throws IllegalArgumentException if the username or password are empty
      */
-    public User( String username, String password){
+    public User(String username, String password) {
         if (username == null || username.isBlank()) {
             throw new IllegalArgumentException("Username cannot be empty");
         }

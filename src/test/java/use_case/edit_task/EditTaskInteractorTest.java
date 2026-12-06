@@ -28,7 +28,7 @@ class EditTaskInteractorTest {
     private RecordingPresenter presenter;
     private EditTaskInteractor interactor;
 
-    private static class RecordingDAO implements EditTaskDataAccessInterface {
+    private static final class RecordingDAO implements EditTaskDataAccessInterface {
         private Board board;
         private int saves;
         private boolean loadFails;
@@ -36,19 +36,23 @@ class EditTaskInteractorTest {
 
         @Override
         public Board getBoard(String boardId) {
-            if (loadFails) throw new RuntimeException("load failed");
+            if (loadFails) {
+                throw new RuntimeException("load failed");
+            }
             return board.getId().equals(boardId) ? board : null;
         }
 
         @Override
         public void saveBoard(Board savedBoard) {
-            if (saveFails) throw new RuntimeException("save failed");
+            if (saveFails) {
+                throw new RuntimeException("save failed");
+            }
             board = savedBoard;
             saves++;
         }
     }
 
-    private static class RecordingPresenter implements EditTaskOutputBoundary {
+    private static final class RecordingPresenter implements EditTaskOutputBoundary {
         private EditTaskOutputData success;
         private String error;
 
@@ -80,7 +84,8 @@ class EditTaskInteractorTest {
     private void execute(String user, String boardId, String taskId, String name,
                          LocalDate deadline, String colour, List<String> assignees,
                          TaskStatus status) {
-        interactor.execute(new EditTaskInputData(user, boardId, taskId, name, "Updated description", deadline, colour, assignees, status));
+        interactor.execute(new EditTaskInputData(user, boardId, taskId, name, "Updated description",
+                deadline, colour, assignees, status));
     }
 
     private void validInput() {

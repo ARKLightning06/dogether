@@ -16,7 +16,7 @@ public class LoginPresenter implements LoginOutputBoundary {
     private final ViewManagerModel viewManagerModel;
 
     public LoginPresenter(LoginViewModel loginViewModel, DashboardViewModel dashboardViewModel,
-                           ViewManagerModel viewManagerModel){
+                           ViewManagerModel viewManagerModel) {
         this.loginViewModel = loginViewModel;
         this.dashboardViewModel = dashboardViewModel;
         this.viewManagerModel = viewManagerModel;

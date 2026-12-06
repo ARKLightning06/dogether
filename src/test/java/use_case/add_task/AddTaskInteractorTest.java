@@ -13,7 +13,14 @@ import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** Unit tests for the Add Task interactor. */
 class AddTaskInteractorTest {
@@ -23,7 +30,7 @@ class AddTaskInteractorTest {
     private AddTaskInteractor interactor;
     private static final LocalDate DEADLINE = LocalDate.of(2026, 12, 5);
 
-    private static class RecordingDAO implements AddTaskDataAccessInterface {
+    private static final class RecordingDAO implements AddTaskDataAccessInterface {
         private Board board;
         private int saves;
         private boolean loadFails;
@@ -47,7 +54,7 @@ class AddTaskInteractorTest {
         }
     }
 
-    private static class RecordingPresenter implements AddTaskOutputBoundary {
+    private static final class RecordingPresenter implements AddTaskOutputBoundary {
         private AddTaskOutputData success;
         private String error;
 

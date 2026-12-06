@@ -8,11 +8,15 @@ import use_case.logout.LogoutOutputData;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+/**
+ * Tests for LogoutPresenter.
+ */
 public class LogoutPresenterTest {
     private final DashboardViewModel dashboardViewMode = new DashboardViewModel();
     private final LoginViewModel loginViewModel = new LoginViewModel();
     private final ViewManagerModel viewManagerModel = new ViewManagerModel();
-    private final LogoutPresenter logoutPresenter = new LogoutPresenter(dashboardViewMode, loginViewModel, viewManagerModel);
+    private final LogoutPresenter logoutPresenter = new LogoutPresenter(dashboardViewMode, loginViewModel,
+            viewManagerModel);
 
     @Test
     void testPrepareSuccessView() {

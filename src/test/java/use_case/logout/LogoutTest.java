@@ -2,8 +2,13 @@ package use_case.logout;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Tests for LogoutInteractor.
+ */
 public class LogoutTest {
     private FakeDataAccess fakeLogoutDAO;
     private FakePresenter fakeLogoutPresenter;
@@ -19,8 +24,12 @@ public class LogoutTest {
     static class FakeDataAccess implements LogoutDataAccessInterface {
         String currentUsername = null;
 
-        public String getCurrentUsername() { return currentUsername; }
-        public void setCurrentUsername(String username) { currentUsername = username; }
+        public String getCurrentUsername() {
+            return currentUsername;
+        }
+        public void setCurrentUsername(String username) {
+            currentUsername = username;
+        }
     }
 
     static class FakePresenter implements LogoutOutputBoundary {

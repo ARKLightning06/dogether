@@ -4,15 +4,21 @@ import entity.User;
 import entity.UserFactory;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Tests for LoginInteractor.
+ */
 public class LoginTest {
     private FakeDataAccess fakeLoginDAO;
     private FakePresenter fakeLoginPresenter;
     private LoginInteractor loginInteractor;
 
     @BeforeEach
-    void setUp(){
+    void setUp() {
         fakeLoginDAO = new FakeDataAccess();
         fakeLoginPresenter = new FakePresenter();
         loginInteractor = new LoginInteractor(fakeLoginDAO, fakeLoginPresenter);
@@ -42,7 +48,7 @@ public class LoginTest {
         String errorMessage = null;
 
         public void prepareSuccessView(LoginOutputData loginOutputData) {
-            successCalled =true;
+            successCalled = true;
         }
 
         public void prepareFailView(String errorMessage) {
@@ -51,7 +57,7 @@ public class LoginTest {
     }
 
     @Test
-    void successfulLogin(){
+    void successfulLogin() {
         fakeLoginDAO.userExists = true;
         fakeLoginDAO.userToReturn = new UserFactory().create("ehinomen", "12345");
 
@@ -61,7 +67,7 @@ public class LoginTest {
     }
 
     @Test
-    void userDoesNotExist(){
+    void userDoesNotExist() {
         fakeLoginDAO.userExists = false;
 
         loginInteractor.execute(new LoginInputData("ehinomen", "12345"));
@@ -71,7 +77,7 @@ public class LoginTest {
     }
 
     @Test
-    void incorrectPassword(){
+    void incorrectPassword() {
         fakeLoginDAO.userExists = true;
         fakeLoginDAO.userToReturn = new UserFactory().create("ehinomen", "12345");
 

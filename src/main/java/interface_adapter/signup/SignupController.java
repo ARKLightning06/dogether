@@ -11,16 +11,16 @@ public class SignupController {
 
     private final SignupInputBoundary interactor;
 
-    public SignupController(SignupInputBoundary interactor){
+    public SignupController(SignupInputBoundary interactor) {
         this.interactor = interactor;
     }
 
-    public void execute(String username, String password, String repeatPassword){
+    public void execute(String username, String password, String repeatPassword) {
         SignupInputData signupInputData = new SignupInputData(username, password, repeatPassword);
         interactor.execute(signupInputData);
     }
 
-    public void switchToLoginView(){
+    public void switchToLoginView() {
         interactor.switchToLoginView();
     }
 }

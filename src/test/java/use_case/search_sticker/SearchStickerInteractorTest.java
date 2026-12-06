@@ -3,16 +3,22 @@ package use_case.search_sticker;
 import entity.Sticker;
 import org.junit.jupiter.api.Test;
 import java.util.List;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.fail;
 
 class SearchStickerInteractorTest {
 
     /** Records what the interactor sent to the presenter. */
-    private static class RecordingPresenter implements SearchStickerOutputBoundary {
+    private static final class RecordingPresenter implements SearchStickerOutputBoundary {
         SearchStickerOutputData success;
         String error;
-        public void prepareSuccessView(SearchStickerOutputData out) { success = out; }
-        public void prepareFailView(String message) { error = message; }
+        public void prepareSuccessView(SearchStickerOutputData out) {
+            success = out;
+        }
+        public void prepareFailView(String message) {
+            error = message;
+        }
     }
 
     @Test

@@ -11,7 +11,6 @@ import use_case.DataAccessException;
 import entity.TaskStatus;
 import java.time.LocalDate;
 import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,7 +23,7 @@ import org.junit.jupiter.api.Test;
  */
 class FilterTasksInteractorTest {
 
-    private static class FakePresenter implements FilterTasksOutputBoundary {
+    private static final class FakePresenter implements FilterTasksOutputBoundary {
         FilterTasksOutputData successData;
         String failMessage;
 

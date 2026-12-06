@@ -161,7 +161,7 @@ class OpenBoardInteractorTest {
     }
 
     /** A fake data access that keeps boards in a map and can pretend Firebase failed. */
-    private static class FakeDataAccess implements OpenBoardDataAccessInterface {
+    private static final class FakeDataAccess implements OpenBoardDataAccessInterface {
         private final Map<String, Board> boards = new HashMap<>();
         private boolean fail;
 
@@ -179,7 +179,7 @@ class OpenBoardInteractorTest {
     }
 
     /** A fake presenter that remembers what the interactor sent it. */
-    private static class FakePresenter implements OpenBoardOutputBoundary {
+    private static final class FakePresenter implements OpenBoardOutputBoundary {
         private OpenBoardOutputData outputData;
         private String errorMessage;
 

@@ -43,9 +43,12 @@ import java.util.List;
  * Local try-out for the sticker UI only. Not part of the app: don't commit this file.
  * The fake whiteboard here stands in for Andrew's BoardView until it's merged.
  */
-public class StickerUiDemo {
+public final class StickerUiDemo {
     private static final String BOARD_ID = "demo-board";
     private static final int COMPLETED_TASKS = 3;
+
+    private StickerUiDemo() {
+    }
 
     public static void main(String[] args) {
         final InMemoryBoardDataAccessObject boardData = new InMemoryBoardDataAccessObject();
@@ -84,39 +87,44 @@ public class StickerUiDemo {
             updateStars.run();
             boardViewModel.addPropertyChangeListener(event -> SwingUtilities.invokeLater(updateStars));
 
-            final JLabel title = new JLabel("Kitchen crew");
-            title.setFont(StickerStyle.title(30f));
-            title.setForeground(StickerStyle.TEXT);
-            final JPanel topBar = new JPanel(new BorderLayout());
-            topBar.setOpaque(false);
-            topBar.setBorder(BorderFactory.createEmptyBorder(16, 24, 8, 24));
-            topBar.add(title, BorderLayout.WEST);
-            topBar.add(starsBar, BorderLayout.EAST);
-
-            final FakeWhiteboard whiteboard = new FakeWhiteboard();
-            final JLayeredPane layers = new JLayeredPane() {
-                @Override
-                public void doLayout() {
-                    whiteboard.setBounds(0, 0, getWidth(), getHeight());
-                    stickerLayer.setBounds(0, 0, getWidth(), getHeight());
-                }
-            };
-            layers.add(whiteboard, JLayeredPane.DEFAULT_LAYER);
-            layers.add(stickerLayer, JLayeredPane.PALETTE_LAYER);
-            final JPanel boardArea = new JPanel(new BorderLayout());
-            boardArea.setOpaque(false);
-            boardArea.setBorder(BorderFactory.createEmptyBorder(0, 24, 24, 24));
-            boardArea.add(layers, BorderLayout.CENTER);
-
-            final JPanel root = new JPanel(new BorderLayout());
-            root.setBackground(StickerStyle.BACKGROUND);
-            root.add(topBar, BorderLayout.NORTH);
-            root.add(boardArea, BorderLayout.CENTER);
-            frame.setContentPane(root);
-            frame.setSize(1000, 680);
-            frame.setLocationRelativeTo(null);
-            frame.setVisible(true);
+            showWindow(frame, starsBar, stickerLayer);
         });
+    }
+
+    /** Puts the title, stars and whiteboard in the window and shows it. */
+    private static void showWindow(JFrame frame, StarsShopBar starsBar, StickerLayer stickerLayer) {
+        final JLabel title = new JLabel("Kitchen crew");
+        title.setFont(StickerStyle.title(30f));
+        title.setForeground(StickerStyle.TEXT);
+        final JPanel topBar = new JPanel(new BorderLayout());
+        topBar.setOpaque(false);
+        topBar.setBorder(BorderFactory.createEmptyBorder(16, 24, 8, 24));
+        topBar.add(title, BorderLayout.WEST);
+        topBar.add(starsBar, BorderLayout.EAST);
+
+        final FakeWhiteboard whiteboard = new FakeWhiteboard();
+        final JLayeredPane layers = new JLayeredPane() {
+            @Override
+            public void doLayout() {
+                whiteboard.setBounds(0, 0, getWidth(), getHeight());
+                stickerLayer.setBounds(0, 0, getWidth(), getHeight());
+            }
+        };
+        layers.add(whiteboard, JLayeredPane.DEFAULT_LAYER);
+        layers.add(stickerLayer, JLayeredPane.PALETTE_LAYER);
+        final JPanel boardArea = new JPanel(new BorderLayout());
+        boardArea.setOpaque(false);
+        boardArea.setBorder(BorderFactory.createEmptyBorder(0, 24, 24, 24));
+        boardArea.add(layers, BorderLayout.CENTER);
+
+        final JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(StickerStyle.BACKGROUND);
+        root.add(topBar, BorderLayout.NORTH);
+        root.add(boardArea, BorderLayout.CENTER);
+        frame.setContentPane(root);
+        frame.setSize(1000, 680);
+        frame.setLocationRelativeTo(null);
+        frame.setVisible(true);
     }
 
     /** Completed tasks minus stickers placed. Replace with board.getStars() once Andrew adds it. */

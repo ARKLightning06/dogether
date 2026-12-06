@@ -19,7 +19,7 @@ public class LogoutPresenter implements LogoutOutputBoundary {
     private final ViewManagerModel viewManagerModel;
 
     public LogoutPresenter(DashboardViewModel dashboardViewModel, LoginViewModel loginViewModel,
-                           ViewManagerModel viewManagerModel){
+                           ViewManagerModel viewManagerModel) {
         this.dashboardViewModel = dashboardViewModel;
         this.loginViewModel = loginViewModel;
         this.viewManagerModel = viewManagerModel;

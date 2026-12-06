@@ -291,10 +291,12 @@ class BoardIntegrationTest {
     private void openTheBoard() {
         logIn();
         final BoardCard card = find(frame.getContentPane(), BoardCard.class);
-        final MouseEvent click = new MouseEvent(card, MouseEvent.MOUSE_CLICKED,
-                System.currentTimeMillis(), 0, 1, 1, 1, false);
+        // Cards open when the mouse button is let go inside them, so give the card a size to click in.
+        card.setSize(100, 100);
+        final MouseEvent click = new MouseEvent(card, MouseEvent.MOUSE_RELEASED,
+                System.currentTimeMillis(), 0, 5, 5, 1, false, MouseEvent.BUTTON1);
         for (MouseListener listener : card.getMouseListeners()) {
-            listener.mouseClicked(click);
+            listener.mouseReleased(click);
         }
     }
 
