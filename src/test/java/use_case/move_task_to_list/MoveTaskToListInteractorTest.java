@@ -25,6 +25,7 @@ class MoveTaskToListInteractorTest {
         original = new Board("b", "Board", "alice");
         original.addMember("bob", Permission.VIEW);
         original.addTask(new Task("t1", "Take out bins", "", null, "#123456", List.of("alice", "bob")));
+        original.addTask(new Task("t2", "Essay", "", null, "#123456", List.of("alice")));
         dao = new RecordingDao(original);
         presenter = new RecordingPresenter();
         interactor = new MoveTaskToListInteractor(dao, presenter);
@@ -49,6 +50,18 @@ class MoveTaskToListInteractorTest {
         assertEquals("Trash", presenter.output.getListName());
         assertEquals(1, dao.saves);
         assertEquals("Shared", original.getTask("t1").getListName());
+    }
+
+    @Test
+    void aTaskWithOnePersonCantMoveToASharedList() {
+        move("alice", "t2", "Kitchen");
+        assertFailure("Only shared tasks can go in a named list. This one is in alice's list.");
+    }
+
+    @Test
+    void sharedTasksCantMoveIntoSomeonesOwnList() {
+        move("alice", "t1", "bob's list");
+        assertFailure("Names ending in \"'s list\" are for personal lists.");
     }
 
     @Test

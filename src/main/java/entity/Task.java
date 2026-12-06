@@ -18,6 +18,8 @@ public class Task {
     public static final int MAX_LIST_NAME_LENGTH = 30;
     /** The list a task with several assignees (or none) goes in when no list name is set. */
     public static final String SHARED_LIST = "Shared";
+    /** Ends the name of a person's own list, as in "mavi's list". */
+    public static final String PERSONAL_LIST_SUFFIX = "'s list";
 
     private final String id;
     private String name;
@@ -315,19 +317,30 @@ public class Task {
     }
 
     /**
-     * Returns the list this task is in. When no list name was chosen, a task with one
-     * assignee goes in that person's list and any other task goes in the shared list.
+     * Returns the list this task is in. A task with one assignee is always in that
+     * person's own list. Any other task is in the list chosen for it, or the shared
+     * list if none was chosen.
      *
      * @return the name of this task's list
      */
     public String getListName() {
+        if (!isShared()) {
+            return assignees.get(0) + PERSONAL_LIST_SUFFIX;
+        }
         if (listName != null) {
             return listName;
         }
-        if (assignees.size() == 1) {
-            return assignees.get(0) + "'s list";
-        }
         return SHARED_LIST;
+    }
+
+    /**
+     * Returns whether this task is shared, meaning it doesn't have exactly one assignee.
+     * Only shared tasks can go in a named list.
+     *
+     * @return true unless exactly one person is assigned
+     */
+    public boolean isShared() {
+        return assignees.size() != 1;
     }
 
     /**
@@ -341,17 +354,38 @@ public class Task {
     }
 
     /**
-     * Puts this task in the list with the given name.
+     * Returns whether a name belongs to someone's personal list, like "mavi's list".
      *
-     * @param listName the list name, or null or blank to go back to the default list
-     * @throws IllegalArgumentException if the name is longer than MAX_LIST_NAME_LENGTH
+     * @param name the list name to check
+     * @return true if it is a personal list's name
+     */
+    public static boolean isPersonalListName(String name) {
+        return name != null && name.endsWith(PERSONAL_LIST_SUFFIX);
+    }
+
+    /**
+     * Puts this shared task in the list with the given name. A task with one
+     * assignee stays in that person's own list, so it can't be put in a named list.
+     *
+     * @param listName the list name, or null or blank to go back to the shared list
+     * @throws IllegalArgumentException if the task isn't shared, the name is longer than
+     *     MAX_LIST_NAME_LENGTH, or the name looks like a personal list's name
      */
     public void setListName(String listName) {
         if (listName == null || listName.isBlank()) {
             this.listName = null;
             return;
         }
+        if (!isShared()) {
+            throw new IllegalArgumentException(
+                    "Only shared tasks can go in a named list. This one is in "
+                            + assignees.get(0) + PERSONAL_LIST_SUFFIX + ".");
+        }
         final String trimmed = listName.trim();
+        if (isPersonalListName(trimmed)) {
+            throw new IllegalArgumentException("Names ending in \"" + PERSONAL_LIST_SUFFIX.trim()
+                    + "\" are for personal lists.");
+        }
         if (trimmed.length() > MAX_LIST_NAME_LENGTH) {
             throw new IllegalArgumentException(
                     "List names can be at most " + MAX_LIST_NAME_LENGTH + " characters.");

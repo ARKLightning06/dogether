@@ -146,6 +146,11 @@ public class EditTaskInteractor implements EditTaskInputBoundary {
                     inputData.getColour(),
                     assignees,
                     inputData.getStatus());
+            // No list name means keep the task's list. Only a shared task can go
+            // in a named list; the task checks that.
+            if (inputData.getListName() != null) {
+                task.setListName(inputData.getListName());
+            }
         } catch (IllegalArgumentException | NullPointerException exception) {
             presenter.prepareFailView(exception.getMessage());
             return false;

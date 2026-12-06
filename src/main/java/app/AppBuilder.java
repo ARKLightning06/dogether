@@ -63,6 +63,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
@@ -683,6 +684,7 @@ public final class AppBuilder {
                 new OpenBoardPresenter(boardModel, dashboardModel).prepareSuccessView(out);
                 taskLists.setPersonalCompletion(username(), completed);
                 editor.setEditorContext(username(), snapshot.getId(), snapshot.getMembers().keySet());
+                editor.setSharedLists(sharedListNames(snapshot));
                 reloadSucceeded = true;
             }
             /** {@inheritDoc} */
@@ -720,8 +722,12 @@ public final class AppBuilder {
                 state.setColour(task.getColour());
                 state.setAssignees(new ArrayList<>(task.getAssignees()));
                 state.setStatus(task.getStatus());
+                if (task.isShared() && task.hasChosenListName()) {
+                    state.setListName(task.getListName());
+                }
             }
             editor.setEditorContext(username(), board.getId(), board.getMembers().keySet());
+            editor.setSharedLists(sharedListNames(board));
             editorModel.setState(state);
             editorModel.firePropertyChanged();
             editorDialog.setTitle(task == null ? "Add task" : "Edit task");
@@ -730,6 +736,22 @@ public final class AppBuilder {
         } catch (RuntimeException ex) {
             showError("Unable to open task editor.");
         }
+    }
+
+    /**
+     * Returns the names of the board's shared lists, which a shared task can go in.
+     *
+     * @param board the board
+     * @return the shared lists' names
+     */
+    private static Set<String> sharedListNames(Board board) {
+        final Set<String> names = new TreeSet<>();
+        for (Task task : board.getTasks()) {
+            if (task.isShared()) {
+                names.add(task.getListName());
+            }
+        }
+        return names;
     }
 
     /**

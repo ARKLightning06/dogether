@@ -384,6 +384,39 @@ class TaskTest {
     }
 
     /**
+     * Tests that a task with one person can't be put in a named list.
+     */
+    @Test
+    void testPersonalTaskCantGoInANamedList() {
+        final Task solo = new Task("t2", NAME, DESCRIPTION, null, COLOUR, List.of(USER_ONE));
+
+        assertThrows(IllegalArgumentException.class, () -> solo.setListName("Kitchen"));
+        assertEquals("Mostafa's list", solo.getListName());
+    }
+
+    /**
+     * Tests that a shared task can't take a personal list's name.
+     */
+    @Test
+    void testSharedTaskCantTakeAPersonalListName() {
+        assertThrows(IllegalArgumentException.class, () -> task.setListName("Andrew's list"));
+    }
+
+    /**
+     * Tests that a task in a named list goes back to the person's own list
+     * when it is left with only one assignee.
+     */
+    @Test
+    void testTaskLeftWithOnePersonGoesToTheirList() {
+        task.setListName("Kitchen");
+
+        task.update(NAME, DESCRIPTION, null, COLOUR, List.of(USER_TWO), TaskStatus.TO_DO);
+
+        assertEquals("Andrew's list", task.getListName());
+        assertFalse(task.isShared());
+    }
+
+    /**
      * Tests that copying a task keeps its list name.
      */
     @Test

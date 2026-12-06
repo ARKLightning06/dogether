@@ -136,7 +136,10 @@ public class BoardJsonConverter {
         task.update(name, description, deadline, colour, assignees,
                 TaskStatus.valueOf(json.optString("status", TaskStatus.TO_DO.name())));
         // Boards saved before lists had names have no listName, so those tasks keep the default list.
-        task.setListName(json.optString("listName", null));
+        // A task that only has one person now stays in their own list.
+        if (task.isShared()) {
+            task.setListName(json.optString("listName", null));
+        }
         return task;
     }
 

@@ -31,13 +31,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import view.BoardCard;
 import view.BoardView;
+import view.ListTitle;
 import view.LoginView;
+import view.MoveMenu;
 import view.TaskListsPanel;
 
 /**
  * Builds the real app with in-memory storage and uses it the way a member would:
  * log in, open a board from the dashboard, complete a task, undo it, filter
- * the board, rename a list and move a task into a new one. Every step goes through the real views, controllers, interactors
+ * the board, rename a list and move a shared task into a new one. Every step goes through the real views, controllers, interactors
  * and presenters, and the tests check what ends up saved in storage.
  *
  * <p>These need a screen, since the app has a window and dialogs.
@@ -142,43 +144,46 @@ class BoardIntegrationTest {
     }
 
     @Test
-    void renamingTheSharedListAndMovingATaskAreSaved() throws Exception {
+    void renamingTheSharedListAndMovingASharedTaskAreSaved() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             openTheBoard();
-            final TaskListsPanel lists = find(frame.getContentPane(), TaskListsPanel.class);
 
-            lists.setNamePrompt((question, current, choices) -> "Kitchen");
-            clickListTitle(lists, "Shared");
+            final ListTitle shared = findTitle(frame.getContentPane(), "Shared");
+            shared.startEditing();
+            shared.getField().setText("Kitchen");
+            shared.getField().postActionEvent();
 
             assertEquals("Kitchen", boards.getBoard(SampleBoard.ID).getTask(taskId("Finish README")).getListName());
             assertEquals("Kitchen", boards.getBoard(SampleBoard.ID).getTask(taskId("Book study room")).getListName());
 
-            lists.setNamePrompt((question, current, choices) -> "Trash");
-            buttonOnTask("Pick sticker packs", "Move").doClick();
+            buttonOnTask("Book study room", "Move").doClick();
+            final MoveMenu menu = find(frame.getContentPane(), TaskListsPanel.class).getLastMoveMenu();
+            menu.getNewListField().setText("Trash");
+            menu.getNewListField().postActionEvent();
 
-            assertEquals("Trash", boards.getBoard(SampleBoard.ID).getTask(taskId("Pick sticker packs")).getListName());
-            assertNotNull(findLabel(find(frame.getContentPane(), BoardView.class), "Trash"));
+            assertEquals("Trash", boards.getBoard(SampleBoard.ID).getTask(taskId("Book study room")).getListName());
+            assertNotNull(findTitle(frame.getContentPane(), "Trash"));
         });
     }
 
-    /** Clicks a list's title on the board. */
-    private static void clickListTitle(TaskListsPanel lists, String listName) {
-        final JLabel title = findNamed(lists, listName);
-        assertNotNull(title, listName);
-        final MouseEvent click = new MouseEvent(title, MouseEvent.MOUSE_CLICKED,
-                System.currentTimeMillis(), 0, 1, 1, 1, false);
-        for (MouseListener listener : title.getMouseListeners()) {
-            listener.mouseClicked(click);
-        }
+    @Test
+    void aTaskWithOnePersonStaysInTheirOwnList() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            openTheBoard();
+
+            assertFalse(buttonOnTask("Pick sticker packs", "Move").isEnabled());
+            assertEquals("marina's list",
+                    boards.getBoard(SampleBoard.ID).getTask(taskId("Pick sticker packs")).getListName());
+        });
     }
 
-    private static JLabel findNamed(Container root, String name) {
+    private static ListTitle findTitle(Container root, String listName) {
         for (Component child : root.getComponents()) {
-            if (child instanceof JLabel && name.equals(child.getName())) {
-                return (JLabel) child;
+            if (child instanceof ListTitle && listName.equals(child.getName())) {
+                return (ListTitle) child;
             }
             if (child instanceof Container) {
-                final JLabel found = findNamed((Container) child, name);
+                final ListTitle found = findTitle((Container) child, listName);
                 if (found != null) {
                     return found;
                 }

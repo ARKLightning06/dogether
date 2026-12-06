@@ -251,6 +251,25 @@ Each use case is led by the team member shown in brackets. The format follows th
 - 4b. The user clicks All or unticks "Only my tasks": the system re-applies whatever is still chosen and continues from step 5.
 - 4c. The board can't be loaded: the system shows "Couldn't load the board. Try again."
 
+#### Name lists and move tasks between them
+- **Primary actor:** A board member who can edit the board
+- **Preconditions:** The user is logged in, can edit the board, and the board has at least one shared task (a task with two or more people).
+- **Trigger:** The user clicks a shared list's title, clicks Move on a shared task, or picks a list in the task editor.
+- **Success outcome:** The list has its new name, or the task is in the list the user picked, and it's saved.
+
+**Main success scenario**
+1. The user clicks a shared list's title, for example "Shared".
+2. The title turns into a text box and the user types a new name, for example "Kitchen", and presses Enter.
+3. The system renames the list for every task in it and saves the board.
+4. The user clicks Move on a shared task and picks a list, or types a new one like "Trash".
+5. The system puts the task in that list and saves the board.
+
+**Extensions**
+- 2a. The user presses Escape or keeps the same name: nothing changes.
+- 3a. The name is empty, longer than 30 characters, or ends in "'s list": the system shows why, and nothing changes.
+- 4a. The task has only one person: it stays in that person's own list, so Move is turned off.
+- 4b. The user can only view the board: the system says they don't have permission to change lists.
+
 ### Stickers (Marina)
 
 #### Search for a sticker
@@ -316,7 +335,7 @@ Each use case is led by the team member shown in brackets. The format follows th
 | Vida Enyichukwu Udensi | View dashboard, Open a board |
 | Andrew Koes | Create a shareable board |
 | Mostafa Hasan | Add a task, Edit a task, Complete a task |
-| Maria Victoria Ramos Sanchez | View my task completion count, Filter tasks by status and/or member |
+| Maria Victoria Ramos Sanchez | View my task completion count, Filter tasks by status and/or member, Name lists and move tasks between them |
 | Marina Mendieta Rodriguez Ramos | Search for a sticker, Add a sticker to a board, Remove a sticker from a board |
 
 ---

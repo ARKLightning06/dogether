@@ -74,7 +74,6 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     private static final int SCROLLBAR_WIDTH = 8;
     private static final int SCROLL_INCREMENT = 18;
     private static final int DOT_DIAMETER = 3;
-    private static final int HEADER_WIDTH = 220;
     private static final int TITLE_WIDTH = 190;
     private static final int DETAILS_WIDTH = 210;
     private static final int CARD_TOP_PADDING = 16;
@@ -84,11 +83,8 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     private static final int BUTTON_PADDING = 7;
     /** How much more of the row the Complete button gets than Edit or Move. */
     private static final double COMPLETE_WEIGHT = 1.6;
-    private static final int HEADER_BOTTOM_PADDING = 12;
-    private static final int HEADER_SIDE_PADDING = 4;
     private static final int VERTICAL_GAP = 8;
     private static final int INFO_GAP = 5;
-    private static final float CARD_TITLE_SIZE = 21f;
     private static final float ICON_SIZE = 17f;
     private static final float BODY_SIZE = 14f;
     private static final float SMALL_SIZE = 12f;
@@ -110,7 +106,7 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     private Consumer<String> taskUndoListener;
     private BiConsumer<String, String> listRenameListener;
     private BiConsumer<String, String> taskMoveListener;
-    private ListNamePrompt namePrompt = ListNamePrompt.dialog(this);
+    private MoveMenu lastMoveMenu;
     private Set<String> completedByUser = Collections.emptySet();
     private String currentUsername;
 
@@ -183,12 +179,12 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     }
 
     /**
-     * Sets how the panel asks for a list name. The default shows a dialog.
+     * Returns the menu the last Move button opened, so tests can pick from it.
      *
-     * @param prompt asks the user for a list name
+     * @return the last Move menu, or null if none was opened
      */
-    public void setNamePrompt(ListNamePrompt prompt) {
-        namePrompt = prompt;
+    public MoveMenu getLastMoveMenu() {
+        return lastMoveMenu;
     }
 
     /**
@@ -316,25 +312,12 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(BorderFactory.createEmptyBorder(
                 CARD_TOP_PADDING, CARD_SIDE_PADDING, CARD_SIDE_PADDING, CARD_SIDE_PADDING));
-        final JLabel header = new JLabel("<html><div style='width:" + HEADER_WIDTH + "px'>"
-                + escape(listName) + "  ·  " + taskIndexes.size() + "</div></html>");
-        header.setFont(Theme.getTitleFont(CARD_TITLE_SIZE));
-        header.setForeground(Theme.TEXT);
-        header.setBorder(BorderFactory.createEmptyBorder(
-                0, HEADER_SIDE_PADDING, HEADER_BOTTOM_PADDING, HEADER_SIDE_PADDING));
-        header.setAlignmentX(LEFT_ALIGNMENT);
-        if (listRenameListener != null && userCanEdit(state)) {
-            header.setName(listName);
-            header.setToolTipText("Click to rename this list");
-            header.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            header.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent event) {
-                    askToRename(listName);
-                }
-            });
-        }
-        card.add(header);
+        // Members who can edit rename a list by clicking its title and typing.
+        // A person's own list keeps their name, so only shared lists can be renamed.
+        final boolean canRename = listRenameListener != null && userCanEdit(state)
+                && !personalListNames(state).contains(listName);
+        card.add(new ListTitle(listName, taskIndexes.size(),
+                canRename ? newName -> listRenameListener.accept(listName, newName) : null));
         for (int index : taskIndexes) {
             card.add(buildRow(index, state));
         }
@@ -469,24 +452,36 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
         return currentUsername != null && state.getMembers().get(currentUsername) == Permission.EDIT;
     }
 
-    /** Asks for a new name for a list and passes it on, unless the user cancels or keeps the name. */
-    void askToRename(String listName) {
-        final String newName = namePrompt.ask("Rename list", listName, existingListNames());
-        if (newName != null && !newName.isBlank() && !newName.equals(listName)) {
-            listRenameListener.accept(listName, newName);
+    /** Opens the Move menu under the button, listing the board's lists. */
+    private void openMoveMenu(JButton button, String taskId, String currentList) {
+        lastMoveMenu = new MoveMenu(currentList, sharedListNames(), listName -> {
+            if (!listName.equals(currentList)) {
+                taskMoveListener.accept(taskId, listName);
+            }
+        });
+        if (button.isShowing()) {
+            lastMoveMenu.show(button, 0, button.getHeight());
         }
     }
 
-    /** Asks which list to move a task into and passes it on, unless the user cancels or keeps it. */
-    private void askToMove(String taskId, String currentList) {
-        final String listName = namePrompt.ask("Move to list", currentList, existingListNames());
-        if (listName != null && !listName.isBlank() && !listName.equals(currentList)) {
-            taskMoveListener.accept(taskId, listName);
-        }
+    /** The board's shared lists, which are the only lists a shared task can move to. */
+    private List<String> sharedListNames() {
+        final BoardState state = viewModel.getState();
+        final Set<String> names = new TreeSet<>(listNameOfEachTask(state));
+        names.removeAll(personalListNames(state));
+        return new ArrayList<>(names);
     }
 
-    private List<String> existingListNames() {
-        return new ArrayList<>(new TreeSet<>(listNameOfEachTask(viewModel.getState())));
+    /** The lists that belong to one person, worked out from the tasks with one assignee. */
+    private static Set<String> personalListNames(BoardState state) {
+        final List<String> listNames = listNameOfEachTask(state);
+        final Set<String> personal = new HashSet<>();
+        for (int i = 0; i < listNames.size(); i++) {
+            if (valueAt(state.getTaskAssignees(), i, Collections.<String>emptyList()).size() == 1) {
+                personal.add(listNames.get(i));
+            }
+        }
+        return personal;
     }
 
     private JPanel buildActionButtons(String taskId, boolean canEdit, List<String> assignees) {
@@ -513,11 +508,17 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
         addAction(actions, edit, 1);
         if (taskMoveListener != null) {
             final JButton move = actionButton(MOVE_TEXT, Color.WHITE);
-            move.setToolTipText("Move this task to another list");
-            move.setEnabled(canEdit);
+            // A task with one person stays in their own list, so only shared tasks can move.
+            final boolean shared = assignees.size() != 1;
+            if (shared) {
+                move.setToolTipText("Move this task to another shared list");
+            } else {
+                move.setToolTipText("Only shared tasks can move between lists");
+            }
+            move.setEnabled(canEdit && shared);
             final String currentList = listNameOfEachTask(viewModel.getState())
                     .get(viewModel.getState().getTaskIds().indexOf(taskId));
-            move.addActionListener(event -> askToMove(taskId, currentList));
+            move.addActionListener(event -> openMoveMenu(move, taskId, currentList));
             addAction(actions, move, 1);
         }
         addAction(actions, complete, COMPLETE_WEIGHT);

@@ -94,6 +94,12 @@ class RenameListInteractorTest {
     }
 
     @Test
+    void personalListsCantBeRenamed() {
+        rename("alice", "alice's list", "Homework");
+        assertFailure("Only shared tasks can go in a named list. This one is in alice's list.");
+    }
+
+    @Test
     void unknownListRejected() {
         rename("alice", "Garden", "Kitchen");
         assertFailure("List not found.");

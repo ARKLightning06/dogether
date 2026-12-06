@@ -263,75 +263,130 @@ class TaskListsPanelTest {
     }
 
     @Test
-    void renamingAListAsksForANameAndPassesItOn() {
+    void clickingASharedListTitleLetsYouTypeANewName() {
         final String[] renamed = new String[2];
-        viewModel.setMembers(java.util.Map.of("mavi", entity.Permission.EDIT));
-        viewModel.setTaskIds(List.of("t1"));
-        viewModel.setTaskNames(List.of("Wash dishes"));
-        viewModel.setTaskListNames(List.of("Shared"));
-        panel.setTaskCompleteListener(id -> { });
-        panel.setPersonalCompletion("mavi", java.util.Set.of());
-        panel.setNamePrompt((question, current, choices) -> "Kitchen");
+        showTwoLists();
         panel.setListRenameListener((oldName, newName) -> {
             renamed[0] = oldName;
             renamed[1] = newName;
         });
 
-        panel.askToRename("Shared");
+        final ListTitle title = findTitle(panel.getCards(), "Kitchen");
+        title.startEditing();
+        assertTrue(title.isEditing());
+        title.getField().setText("Dishes");
+        title.getField().postActionEvent();
 
-        assertEquals("Shared", renamed[0]);
-        assertEquals("Kitchen", renamed[1]);
+        assertEquals("Kitchen", renamed[0]);
+        assertEquals("Dishes", renamed[1]);
+        assertFalse(title.isEditing());
     }
 
     @Test
-    void cancellingTheRenameChangesNothing() {
+    void cancellingOrKeepingTheNameChangesNothing() {
         final boolean[] called = {false};
-        panel.setNamePrompt((question, current, choices) -> null);
+        showTwoLists();
         panel.setListRenameListener((oldName, newName) -> called[0] = true);
+        final ListTitle title = findTitle(panel.getCards(), "Kitchen");
 
-        panel.askToRename("Shared");
+        title.startEditing();
+        title.getField().setText("Dishes");
+        title.finishEditing(false);
+        title.startEditing();
+        title.getField().postActionEvent();
 
         assertFalse(called[0]);
     }
 
     @Test
-    void theMoveButtonOffersTheBoardsListsAndPassesTheChoiceOn() {
+    void personalListTitlesCantBeRenamed() {
+        showTwoLists();
+        panel.setListRenameListener((oldName, newName) -> { });
+        final ListTitle title = findTitle(panel.getCards(), "mavi's list");
+
+        title.startEditing();
+
+        assertFalse(title.isEditing());
+    }
+
+    @Test
+    void theMoveMenuOffersOnlySharedListsAndPassesTheChoiceOn() {
         final String[] moved = new String[2];
-        final List<List<String>> offered = new java.util.ArrayList<>();
-        viewModel.setMembers(java.util.Map.of("mavi", entity.Permission.EDIT));
-        viewModel.setTaskIds(List.of("t1", "t2"));
-        viewModel.setTaskNames(List.of("Wash dishes", "Bins"));
-        viewModel.setTaskListNames(List.of("Kitchen", "Shared"));
-        viewModel.setTaskAssignees(List.of(List.of("mavi"), List.of("mavi")));
-        panel.setTaskCompleteListener(id -> { });
-        panel.setPersonalCompletion("mavi", java.util.Set.of());
-        panel.setNamePrompt((question, current, choices) -> {
-            offered.add(choices);
-            return "Trash";
-        });
+        showTwoLists();
         panel.setTaskMoveListener((id, listName) -> {
             moved[0] = id;
             moved[1] = listName;
         });
-        viewModel.firePropertyChanged();
 
         findButton(panel.getCards(), TaskListsPanel.MOVE_TEXT).doClick();
+        final MoveMenu menu = panel.getLastMoveMenu();
 
-        assertEquals(List.of(List.of("Kitchen", "Shared")), offered);
+        assertFalse(menu.getOption("Kitchen").isEnabled());
+        assertEquals(null, menu.getOption("mavi's list"));
+        menu.getNewListField().setText("Trash");
+        menu.getNewListField().postActionEvent();
+        assertEquals("t1", moved[0]);
         assertEquals("Trash", moved[1]);
     }
 
     @Test
-    void viewOnlyMembersCantMoveTasks() {
-        viewModel.setMembers(java.util.Map.of("mavi", entity.Permission.VIEW));
-        viewModel.setTaskIds(List.of("t1"));
-        viewModel.setTaskNames(List.of("Wash dishes"));
-        panel.setTaskCompleteListener(id -> { });
+    void aTaskWithOnePersonCantMove() {
+        showTwoLists();
         panel.setTaskMoveListener((id, listName) -> { });
-        panel.setPersonalCompletion("mavi", java.util.Set.of());
+
+        final javax.swing.JButton soloMove = findButtons(panel.getCards(), TaskListsPanel.MOVE_TEXT).get(1);
+
+        assertFalse(soloMove.isEnabled());
+    }
+
+    @Test
+    void viewOnlyMembersCantMoveTasks() {
+        showTwoLists();
+        viewModel.setMembers(java.util.Map.of("mavi", entity.Permission.VIEW));
+        panel.setTaskMoveListener((id, listName) -> { });
         viewModel.firePropertyChanged();
 
         assertFalse(findButton(panel.getCards(), TaskListsPanel.MOVE_TEXT).isEnabled());
+    }
+
+    /** A shared Kitchen list with one task, and mavi's own list with one task. */
+    private void showTwoLists() {
+        viewModel.setMembers(java.util.Map.of("mavi", entity.Permission.EDIT));
+        viewModel.setTaskIds(List.of("t1", "t2"));
+        viewModel.setTaskNames(List.of("Wash dishes", "Essay"));
+        viewModel.setTaskListNames(List.of("Kitchen", "mavi's list"));
+        viewModel.setTaskAssignees(List.of(List.of("mavi", "andrew"), List.of("mavi")));
+        panel.setTaskCompleteListener(id -> { });
+        panel.setPersonalCompletion("mavi", java.util.Set.of());
+        viewModel.firePropertyChanged();
+    }
+
+    private static ListTitle findTitle(java.awt.Container root, String listName) {
+        for (java.awt.Component child : root.getComponents()) {
+            if (child instanceof ListTitle && listName.equals(child.getName())) {
+                return (ListTitle) child;
+            }
+            if (child instanceof java.awt.Container) {
+                final ListTitle found = findTitle((java.awt.Container) child, listName);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static List<javax.swing.JButton> findButtons(java.awt.Container root, String text) {
+        final List<javax.swing.JButton> found = new java.util.ArrayList<>();
+        for (java.awt.Component child : root.getComponents()) {
+            if (child instanceof javax.swing.JButton && text.equals(((javax.swing.JButton) child).getText())) {
+                found.add((javax.swing.JButton) child);
+            }
+            if (child instanceof java.awt.Container) {
+                found.addAll(findButtons((java.awt.Container) child, text));
+            }
+        }
+        return found;
     }
 
     @Test

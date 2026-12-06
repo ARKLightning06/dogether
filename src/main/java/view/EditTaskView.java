@@ -127,6 +127,11 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
     private final JLabel descriptionCount = new JLabel();
     private final JScrollPane formScroll = new JScrollPane();
     private final JButton discardButton = createSecondaryButton("Discard");
+    /** Where the user types or picks the shared list the task goes in. */
+    private final JTextField listField = new JTextField();
+    private final JPanel listChips = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 3));
+    private final JLabel listHint = new JLabel();
+    private List<String> sharedLists = Collections.emptyList();
     private EditTaskState original;
     private boolean loadingFields;
     private boolean saving;
@@ -250,7 +255,8 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
                 "Planning", "Set a due date, ownership and workflow status.");
         addFormRow(planning, 1, new JLabel("Deadline (optional)"), createDeadlinePicker());
         addFormRow(planning, 2, new JLabel("Assignees"), createAssigneePicker());
-        addFormRow(planning, 3, statusLabel, statusSelector);
+        addFormRow(planning, 3, new JLabel("List"), createListPicker());
+        addFormRow(planning, 4, statusLabel, statusSelector);
 
         final GridBagConstraints section = new GridBagConstraints();
         section.gridx = 0;
@@ -430,6 +436,7 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
         copy.setColour(source.getColour());
         copy.setAssignees(source.getAssignees());
         copy.setStatus(source.getStatus());
+        copy.setListName(source.getListName());
         return copy;
     }
 
@@ -443,7 +450,8 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
                 || (boardMembersLoaded
                 && !new TreeSet<>(parseAssignees())
                 .equals(new TreeSet<>(original.getAssignees())))
-                || (isEditMode() && selectedStatus != original.getStatus());
+                || (isEditMode() && selectedStatus != original.getStatus())
+                || !Objects.equals(chosenList(), blankToNull(original.getListName()));
     }
 
     private void discardChanges() {
@@ -603,6 +611,97 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
         });
     }
 
+    /**
+     * The List row: a box to type a list's name, the board's shared lists as chips to
+     * pick from, and a hint. Only shared tasks can go in a named list, so it's turned
+     * off while exactly one person is assigned.
+     */
+    private JPanel createListPicker() {
+        styleInput(listField);
+        listField.setToolTipText("The shared list this task goes in");
+        listField.getAccessibleContext().setAccessibleName("List");
+        watch(listField, this::refreshEditor);
+        listChips.setOpaque(false);
+        listHint.setFont(Theme.getBodyFont(Font.PLAIN, 12f));
+        listHint.setForeground(Theme.MUTED);
+        final JPanel picker = new JPanel(new BorderLayout(0, 4));
+        picker.setOpaque(false);
+        picker.add(listField, BorderLayout.NORTH);
+        picker.add(listChips, BorderLayout.CENTER);
+        picker.add(listHint, BorderLayout.SOUTH);
+        updateListPicker();
+        return picker;
+    }
+
+    /**
+     * Sets the board's shared lists, shown as chips in the List row.
+     *
+     * @param lists the names of the board's shared lists
+     */
+    public void setSharedLists(Collection<String> lists) {
+        sharedLists = new ArrayList<>(new TreeSet<>(lists));
+        updateListPicker();
+    }
+
+    JTextField getListField() {
+        return listField;
+    }
+
+    JLabel getListHint() {
+        return listHint;
+    }
+
+    JPanel getListChips() {
+        return listChips;
+    }
+
+    /** Turns the List row on or off for the chosen assignees and redraws its chips. */
+    private void updateListPicker() {
+        final List<String> assignees = parseAssignees();
+        final boolean shared = assignees.size() != 1;
+        listField.setEnabled(shared);
+        listChips.removeAll();
+        if (shared) {
+            for (String list : sharedLists) {
+                final JButton chip = new JButton(list);
+                chip.setFont(Theme.getBodyFont(Font.BOLD, 12f));
+                chip.setForeground(Theme.TEXT);
+                chip.setBackground(list.equals(listField.getText().trim()) ? Theme.PINK : Theme.WHITEBOARD);
+                chip.setOpaque(true);
+                chip.setFocusPainted(false);
+                chip.setBorder(BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(Theme.FRAME, 1, true),
+                        BorderFactory.createEmptyBorder(3, 9, 3, 9)));
+                chip.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+                chip.addActionListener(event -> {
+                    listField.setText(list);
+                    updateListPicker();
+                });
+                listChips.add(chip);
+            }
+            listHint.setText("Pick a shared list or type a new one. Leave it empty for Shared.");
+        } else {
+            listHint.setText("Tasks with one person go in " + assignees.get(0) + "'s list.");
+        }
+        listChips.revalidate();
+        listChips.repaint();
+    }
+
+    /** The list typed or picked, or null when the task stays in its default list. */
+    private String chosenList() {
+        if (parseAssignees().size() == 1) {
+            return null;
+        }
+        return blankToNull(listField.getText());
+    }
+
+    private static String blankToNull(String text) {
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        return text.trim();
+    }
+
     private JPanel createAssigneePicker() {
         assigneeList.setLayout(new BoxLayout(assigneeList, BoxLayout.Y_AXIS));
         assigneeList.setBackground(Theme.WHITEBOARD);
@@ -692,6 +791,7 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
         }
         memberChips.revalidate();
         memberChips.repaint();
+        updateListPicker();
         filterMembers();
         refreshEditor();
     }
@@ -990,6 +1090,7 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
         }
         state.setAssignees(assignees);
         state.setStatus(selectedStatus);
+        state.setListName(chosenList());
         state.setError("");
         errorLabel.setText("");
 
@@ -1029,16 +1130,7 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
 
     private void dispatchSave(EditTaskState state) {
         if (isEditMode()) {
-            editTaskController.execute(
-                    username,
-                    boardId,
-                    state.getTaskId(),
-                    state.getName(),
-                    state.getDescription(),
-                    state.getDeadline(),
-                    state.getColour(),
-                    state.getAssignees(),
-                    state.getStatus());
+            editTaskController.execute(username, boardId, state, listToSave(state));
         } else {
             addTaskController.execute(
                     username,
@@ -1047,8 +1139,20 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
                     state.getDescription(),
                     state.getDeadline(),
                     state.getColour(),
-                    state.getAssignees());
+                    state.getAssignees(),
+                    listToSave(state));
         }
+    }
+
+    /**
+     * The list to send when saving: the chosen list, an empty name to put a shared
+     * task back in Shared, or null for a task with one person (it stays in their list).
+     */
+    private static String listToSave(EditTaskState state) {
+        if (state.getAssignees().size() == 1) {
+            return null;
+        }
+        return state.getListName() == null ? "" : state.getListName();
     }
 
     /**
@@ -1099,6 +1203,7 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
 
         setSelectedDeadline(state.getDeadline());
 
+        listField.setText(state.getListName() == null ? "" : state.getListName());
         selectAssignees(state.getAssignees());
         setSelectedStatus(state.getStatus());
 
