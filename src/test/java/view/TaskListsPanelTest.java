@@ -445,6 +445,40 @@ class TaskListsPanelTest {
         viewModel.firePropertyChanged();
     }
 
+    @Test
+    void everyButtonIsWideEnoughForItsText() {
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Finish README"));
+        viewModel.setTaskStatuses(List.of(TaskStatus.DONE));
+        viewModel.setTaskAssignees(List.of(List.of("mavi", "andrew")));
+        panel.setTaskCompleteListener(id -> { });
+        panel.setTaskUndoListener(id -> { });
+        panel.setTaskMoveListener((id, listName) -> { });
+        panel.setPersonalCompletion("mavi", java.util.Set.of("t1"));
+        viewModel.firePropertyChanged();
+        panel.getCards().setSize(800, 600);
+        layOut(panel.getCards());
+
+        for (String text : List.of("Edit", TaskListsPanel.MOVE_TEXT, TaskListsPanel.COMPLETED_TEXT)) {
+            final javax.swing.JButton button = findButton(panel.getCards(), text);
+            final java.awt.Insets insets = button.getInsets();
+            int needed = button.getFontMetrics(button.getFont()).stringWidth(text) + insets.left + insets.right;
+            if (button.getIcon() != null) {
+                needed += button.getIcon().getIconWidth() + button.getIconTextGap();
+            }
+            assertTrue(button.getWidth() >= needed, text + " is cut off");
+        }
+    }
+
+    private static void layOut(java.awt.Container root) {
+        root.doLayout();
+        for (java.awt.Component child : root.getComponents()) {
+            if (child instanceof java.awt.Container) {
+                layOut((java.awt.Container) child);
+            }
+        }
+    }
+
     private static ListTitle findTitle(java.awt.Container root, String listName) {
         for (java.awt.Component child : root.getComponents()) {
             if (child instanceof ListTitle && listName.equals(child.getName())) {

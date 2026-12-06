@@ -556,7 +556,7 @@ public final class AppBuilder {
         editor = new EditTaskView(editorModel, add, edit);
         editorDialog = new JDialog(frame, "Task", true);
         editorDialog.setContentPane(editor);
-        editorDialog.setSize(540, 680);
+        editorDialog.setSize(600, 680);
 
     }
 
