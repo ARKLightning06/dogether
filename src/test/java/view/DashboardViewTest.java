@@ -134,10 +134,12 @@ class DashboardViewTest {
 
     /** Sends a mouse click to a component, the way Swing does when the user clicks it. */
     private static void click(Component component) {
-        final MouseEvent event = new MouseEvent(component, MouseEvent.MOUSE_CLICKED,
-                System.currentTimeMillis(), 0, 5, 5, 1, false);
+        // The cards aren't laid out on a screen in tests, so give them a size to click inside
+        component.setSize(100, 100);
+        final MouseEvent event = new MouseEvent(component, MouseEvent.MOUSE_RELEASED,
+                System.currentTimeMillis(), 0, 5, 5, 1, false, MouseEvent.BUTTON1);
         for (MouseListener listener : component.getMouseListeners()) {
-            listener.mouseClicked(event);
+            listener.mouseReleased(event);
         }
     }
 }

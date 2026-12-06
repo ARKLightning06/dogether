@@ -11,9 +11,11 @@ import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.event.ActionEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.List;
+import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -21,6 +23,7 @@ import javax.swing.Icon;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.KeyStroke;
 
 /**
  * One board on the dashboard, drawn as a mini whiteboard in a rounded pastel frame, like the
@@ -72,10 +75,35 @@ public class BoardCard extends JPanel {
 
         // Clicking anywhere on the card opens the board
         setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        addMouseListener(new MouseAdapter() {
+        whenClicked(this, onOpen);
+    }
+
+    /**
+     * Runs an action when a component is clicked or, once it has keyboard focus, when Enter or
+     * Space is pressed. It reacts when the mouse button is let go over the component, not on
+     * Swing's "clicked" event, because that event is skipped if the mouse moves even a pixel
+     * between pressing and letting go, which made the first click on a card seem to do nothing.
+     *
+     * @param component the card to make clickable
+     * @param action what to do when it is clicked
+     */
+    static void whenClicked(JComponent component, Runnable action) {
+        component.setFocusable(true);
+        component.addMouseListener(new MouseAdapter() {
             @Override
-            public void mouseClicked(MouseEvent event) {
-                onOpen.run();
+            public void mouseReleased(MouseEvent event) {
+                final boolean leftButton = event.getButton() == MouseEvent.BUTTON1;
+                if (leftButton && component.contains(event.getPoint())) {
+                    action.run();
+                }
+            }
+        });
+        component.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("ENTER"), "open");
+        component.getInputMap(JComponent.WHEN_FOCUSED).put(KeyStroke.getKeyStroke("SPACE"), "open");
+        component.getActionMap().put("open", new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                action.run();
             }
         });
     }
