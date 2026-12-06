@@ -256,6 +256,7 @@ class TaskListsPanelTest {
         viewModel.setTaskNames(List.of("Finish README"));
         viewModel.setTaskStatuses(List.of(TaskStatus.DONE));
         viewModel.setTaskAssignees(List.of(List.of("mavi")));
+        viewModel.setStars(1);
         panel.setTaskCompleteListener(id -> { });
         panel.setTaskUndoListener(id -> undone[0] = id);
         panel.setPersonalCompletion("mavi", java.util.Set.of("t1"));
@@ -267,6 +268,38 @@ class TaskListsPanelTest {
         completed.doClick();
 
         assertEquals("t1", undone[0]);
+    }
+
+    @Test
+    void aFinishedTaskWhoseStarWasSpentCantBeReopened() {
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Finish README"));
+        viewModel.setTaskStatuses(List.of(TaskStatus.DONE));
+        viewModel.setTaskAssignees(List.of(List.of("mavi")));
+        viewModel.setStars(0);
+        panel.setTaskCompleteListener(id -> { });
+        panel.setTaskUndoListener(id -> { });
+        panel.setPersonalCompletion("mavi", java.util.Set.of("t1"));
+        viewModel.firePropertyChanged();
+
+        final javax.swing.JButton completed = findButton(panel.getCards(), TaskListsPanel.COMPLETED_TEXT);
+        assertFalse(completed.isEnabled());
+        assertEquals(TaskListsPanel.STAR_SPENT_TEXT, completed.getToolTipText());
+    }
+
+    @Test
+    void yourPartOfATaskInProgressCanBeTakenBackWithNoStarsLeft() {
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Finish README"));
+        viewModel.setTaskStatuses(List.of(TaskStatus.IN_PROGRESS));
+        viewModel.setTaskAssignees(List.of(List.of("mavi", "andrew")));
+        viewModel.setStars(0);
+        panel.setTaskCompleteListener(id -> { });
+        panel.setTaskUndoListener(id -> { });
+        panel.setPersonalCompletion("mavi", java.util.Set.of("t1"));
+        viewModel.firePropertyChanged();
+
+        assertTrue(findButton(panel.getCards(), TaskListsPanel.COMPLETED_TEXT).isEnabled());
     }
 
     @Test

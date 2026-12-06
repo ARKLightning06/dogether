@@ -112,6 +112,94 @@ class BoardIntegrationTest {
     }
 
     @Test
+    void finishingATaskAddsAStarAndReopeningItTakesItAway() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            openTheBoard();
+            final int before = starsShown();
+
+            buttonOnTask("Build board view", "Complete").doClick();
+            assertEquals(before + 1, starsShown());
+
+            buttonOnTask("Build board view", "Completed").doClick();
+            assertEquals(before, starsShown());
+        });
+    }
+
+    /** Reads the number on the stars pill, like "★ 3". */
+    private int starsShown() {
+        final view.StarsShopBar bar = find(frame.getContentPane(), view.StarsShopBar.class);
+        final JLabel label = find(bar, JLabel.class);
+        return Integer.parseInt(label.getText().replaceAll("[^0-9]", ""));
+    }
+
+    @Test
+    void finishingYourPartOfASharedTaskPutsItInProgressWithoutAStar() throws Exception {
+        SwingUtilities.invokeAndWait(() -> {
+            openTheBoard();
+            final int before = starsShown();
+
+            buttonOnTask("Finish README", "Complete").doClick();
+
+            final Task readme = boards.getBoard(SampleBoard.ID).getTask(taskId("Finish README"));
+            assertEquals(TaskStatus.IN_PROGRESS, readme.getStatus());
+            assertTrue(readme.isCompletedBy(USER));
+            assertEquals(before, starsShown());
+            final BoardView board = find(frame.getContentPane(), BoardView.class);
+            assertNotNull(findLabel(board, "In progress · your part done"));
+            findButton(board, "In progress").doClick();
+            assertNotNull(findLabel(board, "Finish README"));
+            assertNull(findLabel(board, "Write filter tests"));
+        });
+    }
+
+    @Test
+    void aSpentStarCantBeTakenBackAndNewStarsStillShow() throws Exception {
+        SwingUtilities.invokeAndWait(this::openTheBoard);
+        // The sample board has two finished tasks, so two stars. Spend both on stickers.
+        placeSticker();
+        placeSticker();
+        SwingUtilities.invokeAndWait(() -> {
+            assertEquals(2, boards.getBoard(SampleBoard.ID).getStickers().size());
+            assertEquals(0, starsShown());
+
+            // Reopening a finished task would take back a spent star, so Completed is greyed out.
+            final JButton spent = buttonOnTask("Write filter tests", "Completed");
+            assertFalse(spent.isEnabled());
+            assertTrue(spent.getToolTipText().contains("spent on a sticker"));
+
+            // Finishing another task earns a star, and it shows straight away.
+            buttonOnTask("Build board view", "Complete").doClick();
+            assertEquals(1, starsShown());
+
+            // With a star to give back, a finished task can be reopened again.
+            final JButton reopen = buttonOnTask("Write filter tests", "Completed");
+            assertTrue(reopen.isEnabled());
+            reopen.doClick();
+            assertEquals(TaskStatus.IN_PROGRESS,
+                    boards.getBoard(SampleBoard.ID).getTask(taskId("Write filter tests")).getStatus());
+            assertEquals(0, starsShown());
+            assertFalse(buttonOnTask("Build board view", "Completed").isEnabled());
+        });
+    }
+
+    /** Buys a sticker through the board's sticker layer and waits until it is saved and shown. */
+    private void placeSticker() throws Exception {
+        final int before = boards.getBoard(SampleBoard.ID).getStickers().size();
+        SwingUtilities.invokeAndWait(() -> {
+            final view.StickerLayer layer = find(frame.getContentPane(), view.StickerLayer.class);
+            layer.stickerPicked("sticker-" + before, "");
+            findButton(layer, "Save").doClick();
+        });
+        final long deadline = System.currentTimeMillis() + 5000;
+        while (boards.getBoard(SampleBoard.ID).getStickers().size() == before
+                && System.currentTimeMillis() < deadline) {
+            Thread.sleep(20);
+        }
+        SwingUtilities.invokeAndWait(() -> { });
+        SwingUtilities.invokeAndWait(() -> { });
+    }
+
+    @Test
     void undoingYourPartOfASharedDoneTaskReopensItForEveryone() throws Exception {
         SwingUtilities.invokeAndWait(() -> {
             openTheBoard();

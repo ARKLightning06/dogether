@@ -289,7 +289,8 @@ class TaskTest {
     }
 
     /**
-     * Tests that undoing a completion takes the user off the completed list.
+     * Tests that undoing a completion takes the user off the completed list. The task
+     * stays in progress, since it was started.
      */
     @Test
     void testUnmarkCompleteBy() {
@@ -298,7 +299,18 @@ class TaskTest {
         task.unmarkCompleteBy(USER_ONE);
 
         assertFalse(task.isCompletedBy(USER_ONE));
-        assertEquals(TaskStatus.TO_DO, task.getStatus());
+        assertEquals(TaskStatus.IN_PROGRESS, task.getStatus());
+    }
+
+    /**
+     * Tests that finishing your part of a shared task puts it in progress.
+     */
+    @Test
+    void testFinishingYourPartPutsTheTaskInProgress() {
+        task.markCompleteBy(USER_ONE);
+
+        assertEquals(TaskStatus.IN_PROGRESS, task.getStatus());
+        assertFalse(task.isFullyComplete());
     }
 
     /**
