@@ -69,7 +69,10 @@ public class FirebaseBoardDataAccessObject implements BoardDataAccess {
                 return null;
             }
             return converter.fromJson(boardId, new JSONObject(text), this::storeImage, imageDataByPlacement);
-        } catch (IOException | JSONException ex) {
+        } catch (IOException | JSONException | IllegalArgumentException | IllegalStateException
+                 | NullPointerException ex) {
+            // A board saved with data the app can't read (for example a completion by someone
+            // who isn't assigned) is reported like any other loading problem.
             throw new DataAccessException("Couldn't load board " + boardId, ex);
         }
     }
@@ -95,15 +98,28 @@ public class FirebaseBoardDataAccessObject implements BoardDataAccess {
             }
             final JSONObject allBoards = new JSONObject(text);
             for (String boardId : allBoards.keySet()) {
-                final Board board = converter.fromJson(boardId, allBoards.getJSONObject(boardId),
-                        this::storeImage, imageDataByPlacement);
-                if (board.hasMember(username)) {
+                final Board board = readBoardOrSkip(boardId, allBoards);
+                if (board != null && board.hasMember(username)) {
                     result.add(board);
                 }
             }
             return result;
         } catch (IOException | JSONException ex) {
             throw new DataAccessException("Couldn't load boards for " + username, ex);
+        }
+    }
+
+    /**
+     * Reads one board from the list of every board. A board that can't be read is skipped,
+     * so one broken board (maybe someone else's) doesn't stop everyone's dashboard loading.
+     */
+    private Board readBoardOrSkip(String boardId, JSONObject allBoards) {
+        try {
+            return converter.fromJson(boardId, allBoards.getJSONObject(boardId),
+                    this::storeImage, imageDataByPlacement);
+        } catch (JSONException | IllegalArgumentException | IllegalStateException | NullPointerException ex) {
+            System.err.println("Skipped board " + boardId + " because it couldn't be read: " + ex.getMessage());
+            return null;
         }
     }
 

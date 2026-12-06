@@ -55,6 +55,8 @@ public final class Theme {
     public static final Color LAVENDER = new Color(0xDEDAFB);
     /** Pastel sky blue, for highlights and board cards. */
     public static final Color SKY = new Color(0xD3E6F9);
+    /** Pastel light yellow, for in-progress highlights. */
+    public static final Color LEMON = new Color(0xFFF1A8);
 
     /** Empty part of a progress bar. */
     public static final Color PROGRESS_TRACK = new Color(0xEFEAE2);
@@ -64,32 +66,41 @@ public final class Theme {
     /** Space between the whiteboard dots, in pixels. */
     public static final int DOT_SPACING = 20;
 
-    private static final String TITLE_FONT = "Cormorant Garamond";
-    private static final String BODY_FONT = "DM Sans";
+    /** Title fonts to try in order; the first one installed is used. */
+    private static final List<String> TITLE_FONTS = List.of(
+            "Cormorant Garamond", "Baskerville", "Hoefler Text", "Georgia", Font.SERIF);
+    /** Body fonts to try in order; Avenir Next and Helvetica Neue come with macOS, Segoe UI with Windows. */
+    private static final List<String> BODY_FONTS = List.of(
+            "DM Sans", "Avenir Next", "Helvetica Neue", "Segoe UI", Font.SANS_SERIF);
     private static final List<Color> PASTELS = List.of(PINK, MINT, BUTTER, LAVENDER, SKY);
+
+    /** Font families installed on this computer, looked up once. */
+    private static List<String> installedFamilies;
 
     private Theme() {
     }
 
     /**
-     * Returns the title font, or a serif font if Cormorant Garamond isn't installed.
+     * Returns the title font: Cormorant Garamond if it's installed, otherwise the
+     * closest installed serif from TITLE_FONTS.
      *
      * @param size the font size
      * @return the title font
      */
     public static Font getTitleFont(float size) {
-        return font(TITLE_FONT, Font.SERIF, Font.BOLD, size);
+        return font(TITLE_FONTS, Font.BOLD, size);
     }
 
     /**
-     * Returns the body font, or a sans-serif font if DM Sans isn't installed.
+     * Returns the body font: DM Sans if it's installed, otherwise the closest
+     * installed sans-serif from BODY_FONTS.
      *
      * @param style Font.PLAIN, Font.BOLD or Font.ITALIC
      * @param size the font size
      * @return the body font
      */
     public static Font getBodyFont(int style, float size) {
-        return font(BODY_FONT, Font.SANS_SERIF, style, size);
+        return font(BODY_FONTS, style, size);
     }
 
     /**
@@ -103,15 +114,24 @@ public final class Theme {
         return PASTELS.get(Math.floorMod(index, PASTELS.size()));
     }
 
-    private static Font font(String wanted, String fallback, int style, float size) {
-        final String[] installed = GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames();
-        final String family;
-        if (Arrays.asList(installed).contains(wanted)) {
-            family = wanted;
-        } else {
-            family = fallback;
+    private static Font font(List<String> wanted, int style, float size) {
+        final List<String> installed = installedFamilies();
+        String family = wanted.get(wanted.size() - 1);
+        for (String candidate : wanted) {
+            if (installed.contains(candidate)) {
+                family = candidate;
+                break;
+            }
         }
         return new Font(family, style, Math.round(size)).deriveFont(size);
+    }
+
+    private static List<String> installedFamilies() {
+        if (installedFamilies == null) {
+            installedFamilies = Arrays.asList(
+                    GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames());
+        }
+        return installedFamilies;
     }
 
     /**

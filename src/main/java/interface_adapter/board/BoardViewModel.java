@@ -91,6 +91,10 @@ public class BoardViewModel extends ViewModel<BoardState> {
         getState().setVisibleTaskNames(visibleTaskNames);
     }
 
+    public void setFiltered(boolean filtered) {
+        getState().setFiltered(filtered);
+    }
+
     public void setBoardCompletedCount(int boardCompletedCount) {
         getState().setBoardCompletedCount(boardCompletedCount);
     }

@@ -287,4 +287,60 @@ class TaskTest {
 
         assertEquals(List.of(USER_ONE), newTask.getAssignees());
     }
+
+    /**
+     * Tests that undoing a completion takes the user off the completed list. The task
+     * stays in progress, since it was started.
+     */
+    @Test
+    void testUnmarkCompleteBy() {
+        task.markCompleteBy(USER_ONE);
+
+        task.unmarkCompleteBy(USER_ONE);
+
+        assertFalse(task.isCompletedBy(USER_ONE));
+        assertEquals(TaskStatus.IN_PROGRESS, task.getStatus());
+    }
+
+    /**
+     * Tests that finishing your part of a shared task puts it in progress.
+     */
+    @Test
+    void testFinishingYourPartPutsTheTaskInProgress() {
+        task.markCompleteBy(USER_ONE);
+
+        assertEquals(TaskStatus.IN_PROGRESS, task.getStatus());
+        assertFalse(task.isFullyComplete());
+    }
+
+    /**
+     * Tests that undoing a completion on a DONE task reopens it.
+     */
+    @Test
+    void testUnmarkCompleteByReopensDoneTask() {
+        task.markCompleteBy(USER_ONE);
+        task.markCompleteBy(USER_TWO);
+
+        task.unmarkCompleteBy(USER_TWO);
+
+        assertEquals(TaskStatus.IN_PROGRESS, task.getStatus());
+        assertTrue(task.isCompletedBy(USER_ONE));
+        assertFalse(task.isFullyComplete());
+    }
+
+    /**
+     * Tests that a user can't undo a completion they never made.
+     */
+    @Test
+    void testUnmarkCompleteByWithoutCompleting() {
+        assertThrows(IllegalStateException.class, () -> task.unmarkCompleteBy(USER_ONE));
+    }
+
+    /**
+     * Tests that a user who isn't assigned can't undo a completion.
+     */
+    @Test
+    void testUnmarkCompleteByUnassignedUser() {
+        assertThrows(IllegalArgumentException.class, () -> task.unmarkCompleteBy(USER_THREE));
+    }
 }

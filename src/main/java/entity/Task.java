@@ -92,7 +92,8 @@ public class Task {
      * Marks this task as complete for the given user.
      *
      * <p>If every assignee has completed the task, its status
-     * automatically changes to DONE.
+     * automatically changes to DONE. Otherwise a task that was TO_DO
+     * becomes IN_PROGRESS, since someone has finished their part.
      *
      * @param username the username completing the task
      * @throws IllegalArgumentException if the user is not assigned
@@ -113,6 +114,37 @@ public class Task {
 
         if (isFullyComplete()) {
             status = TaskStatus.DONE;
+        } else if (status == TaskStatus.TO_DO) {
+            // Someone has finished their part, so the task is under way.
+            status = TaskStatus.IN_PROGRESS;
+        }
+    }
+
+    /**
+     * Takes back the given user's completion of this task.
+     *
+     * <p>If the task was DONE, it goes back to IN_PROGRESS, because not
+     * every assignee has completed it anymore.
+     *
+     * @param username the username undoing their completion
+     * @throws IllegalArgumentException if the user is not assigned
+     * @throws IllegalStateException if the user has not completed it
+     */
+    public void unmarkCompleteBy(String username) {
+        if (!isAssignedTo(username)) {
+            throw new IllegalArgumentException(
+                    "User is not assigned to this task.");
+        }
+
+        if (!isCompletedBy(username)) {
+            throw new IllegalStateException(
+                    "User has not completed this task.");
+        }
+
+        completedBy.remove(username);
+
+        if (status == TaskStatus.DONE) {
+            status = TaskStatus.IN_PROGRESS;
         }
     }
 

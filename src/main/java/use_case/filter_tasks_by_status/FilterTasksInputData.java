@@ -28,6 +28,11 @@ public class FilterTasksInputData {
         return boardId;
     }
 
+    /**
+     * Returns the status to filter by.
+     *
+     * @return the status, or null to keep tasks of every status
+     */
     public TaskStatus getStatus() {
         return status;
     }

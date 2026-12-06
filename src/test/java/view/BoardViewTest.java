@@ -2,16 +2,15 @@ package view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import entity.Permission;
+import entity.TaskStatus;
 import interface_adapter.board.BoardViewModel;
 import interface_adapter.filter_tasks_by_status.FilterTasksController;
 import interface_adapter.filter_tasks_by_status.FilterTasksPresenter;
 import interface_adapter.view_completion_count.ViewCompletionCountController;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +30,7 @@ class BoardViewTest {
     private ViewCompletionCountInputData lastCount;
     private int addTaskClicks;
     private FilterTasksPanel filter;
+    private TaskListsPanel taskLists;
 
     @BeforeEach
     void setUp() {
@@ -40,8 +40,9 @@ class BoardViewTest {
                 new ViewCompletionCountController(in -> lastCount = in));
         filter = new FilterTasksPanel(viewModel,
                 new FilterTasksController(in -> lastFilter = in));
+        taskLists = new TaskListsPanel(viewModel);
         boardView = new BoardView(viewModel, null, completion, filter,
-                new TaskListsPanel(viewModel), null, () -> addTaskClicks++);
+                taskLists, null, () -> addTaskClicks++);
     }
 
     @Test
@@ -96,28 +97,53 @@ class BoardViewTest {
         assertFalse(boardView.getErrorLabel().isVisible());
     }
 
-    /**
-     * Tests that clicking an editable filtered task invokes
-     * the board's task click listener.
-     */
     @Test
-    void taskClickListenerAlsoWorksForFilterResults() {
-        final List<String> clicked = new ArrayList<>();
-
+    void refreshFiltersByAllStatusesAtTheStart() {
         boardView.setCurrentUsername("mavi");
 
-        viewModel.setMembers(Map.of("mavi", Permission.EDIT));
-        viewModel.setTaskIds(List.of("t1"));
-        viewModel.setTaskNames(List.of("Buy milk"));
+        boardView.refresh();
 
-        boardView.setTaskClickListener(clicked::add);
+        assertNull(lastFilter.getStatus());
+    }
+
+    @Test
+    void filteringHidesTheOtherTasksOnTheBoard() {
+        viewModel.setTaskIds(List.of("t1", "t2"));
+        viewModel.setTaskNames(List.of("Buy milk", "Clean fridge"));
+        viewModel.setTaskStatuses(List.of(TaskStatus.TO_DO, TaskStatus.DONE));
+        viewModel.firePropertyChanged();
+        assertEquals(1, taskLists.getCards().getComponentCount());
 
         new FilterTasksPresenter(viewModel).prepareSuccessView(
-                new FilterTasksOutputData(
-                        List.of("t1"), List.of("Buy milk")));
+                new FilterTasksOutputData(List.of("t2"), List.of("Clean fridge")));
 
-        filter.clickRow(0);
+        assertEquals(List.of(1), TaskListsPanel.groupByList(viewModel.getState())
+                .get(TaskListsPanel.DEFAULT_LIST));
+    }
 
-        assertEquals(List.of("t1"), clicked);
+    @Test
+    void finishingATaskForEveryoneShowsTheStarMessage() {
+        viewModel.getState().setLastTaskCompletion("t1", 2, 2, true);
+        viewModel.firePropertyChanged();
+
+        assertTrue(boardView.getCompletionMessage().isVisible());
+        assertEquals("Yay! You earned a gold star!", boardView.getCompletionMessage().getText());
+        assertTrue(boardView.getCompletionMessage().getIcon() != null);
+    }
+
+    @Test
+    void finishingYourPartShowsHowManyHaveFinished() {
+        viewModel.getState().setLastTaskCompletion("t1", 1, 3, false);
+        viewModel.firePropertyChanged();
+
+        assertEquals("Your part's done · 1 of 3 finished", boardView.getCompletionMessage().getText());
+        assertNull(boardView.getCompletionMessage().getIcon());
+    }
+
+    @Test
+    void noMessageBeforeAnyTaskIsCompleted() {
+        viewModel.firePropertyChanged();
+
+        assertFalse(boardView.getCompletionMessage().isVisible());
     }
 }

@@ -162,6 +162,36 @@ class FilterTasksInteractorTest {
     }
 
     @Test
+    void execute_nullStatus_returnsTasksOfEveryStatus() {
+        Task todo = makeTask("t1", "Todo task", TaskStatus.TO_DO, MEMBER);
+        Task inProgress = makeTask("t2", "In-progress task", TaskStatus.IN_PROGRESS, MEMBER);
+        Task done = makeTask("t3", "Done task", TaskStatus.DONE, MEMBER);
+        FakeBoard board = new FakeBoard(List.of(MEMBER), List.of(todo, inProgress, done));
+        FakeDataAccess dao = new FakeDataAccess(BOARD_ID, board);
+        FilterTasksInteractor interactor = new FilterTasksInteractor(presenter, dao);
+
+        interactor.execute(new FilterTasksInputData(MEMBER, BOARD_ID, null, null));
+
+        assertNotNull(presenter.successData);
+        assertEquals(List.of("t1", "t2", "t3"), presenter.successData.getTaskIds());
+    }
+
+    @Test
+    void execute_nullStatusWithMemberFilter_returnsOnlyThatMembersTasks() {
+        Task mine = makeTask("t1", "Alice task", TaskStatus.TO_DO, "alice");
+        Task theirs = makeTask("t2", "Bob task", TaskStatus.DONE, "bob");
+        Task mineDone = makeTask("t3", "Alice done task", TaskStatus.DONE, "alice");
+        FakeBoard board = new FakeBoard(List.of("alice", "bob"), List.of(mine, theirs, mineDone));
+        FakeDataAccess dao = new FakeDataAccess(BOARD_ID, board);
+        FilterTasksInteractor interactor = new FilterTasksInteractor(presenter, dao);
+
+        interactor.execute(new FilterTasksInputData("alice", BOARD_ID, null, List.of("alice")));
+
+        assertNotNull(presenter.successData);
+        assertEquals(List.of("t1", "t3"), presenter.successData.getTaskIds());
+    }
+
+    @Test
     void execute_filterByMember_returnsOnlyAssignedTasks() {
         Task t1 = makeTask("t1", "Alice task", TaskStatus.TO_DO, "alice");
         Task t2 = makeTask("t2", "Bob task", TaskStatus.TO_DO, "bob");
