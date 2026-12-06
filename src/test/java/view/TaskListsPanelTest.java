@@ -361,6 +361,36 @@ class TaskListsPanelTest {
     }
 
     @Test
+    void aTaskWithNobodyCantMoveAndUnassignedCantBeRenamed() {
+        viewModel.setMembers(java.util.Map.of("mavi", entity.Permission.EDIT));
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Wash dishes"));
+        viewModel.setTaskListNames(List.of("Unassigned"));
+        viewModel.setTaskAssignees(List.of(List.of()));
+        panel.setTaskCompleteListener(id -> { });
+        panel.setTaskMoveListener((id, listName) -> { });
+        panel.setListRenameListener((oldName, newName) -> { });
+        panel.setPersonalCompletion("mavi", java.util.Set.of());
+        viewModel.firePropertyChanged();
+
+        assertFalse(findButton(panel.getCards(), TaskListsPanel.MOVE_TEXT).isEnabled());
+        final ListTitle title = findTitle(panel.getCards(), "Unassigned");
+        title.startEditing();
+        assertFalse(title.isEditing());
+    }
+
+    @Test
+    void theMoveMenuTicksTheCurrentListWithADrawnIcon() {
+        showTwoLists();
+        panel.setTaskMoveListener((id, listName) -> { });
+
+        findButton(panel.getCards(), TaskListsPanel.MOVE_TEXT).doClick();
+
+        assertEquals("Kitchen", panel.getLastMoveMenu().getOption("Kitchen").getText());
+        assertTrue(panel.getLastMoveMenu().getOption("Kitchen").getIcon() instanceof StatusIcon);
+    }
+
+    @Test
     void viewOnlyMembersCantMoveTasks() {
         showTwoLists();
         viewModel.setMembers(java.util.Map.of("mavi", entity.Permission.VIEW));

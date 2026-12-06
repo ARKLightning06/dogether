@@ -1,6 +1,7 @@
 package view;
 
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -13,6 +14,7 @@ import java.util.Map;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
+import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
@@ -32,6 +34,8 @@ public class MoveMenu extends JPopupMenu {
     private static final int OPTION_PADDING = 6;
     private static final int WIDTH = 200;
     private static final int ARC = 10;
+    private static final int TICK_SIZE = 11;
+    private static final int TICK_GAP = 8;
 
     private final Map<String, JButton> options = new LinkedHashMap<>();
     private final JTextField newListField = new HintField(NEW_LIST_HINT);
@@ -62,7 +66,10 @@ public class MoveMenu extends JPopupMenu {
 
         for (String list : lists) {
             final boolean current = list.equals(currentList);
-            final JButton option = new Option(current ? "✓  " + list : list);
+            final JButton option = new Option(list);
+            // The current list gets a drawn tick; the others get the same space so the names line up.
+            option.setIcon(current ? StatusIcon.tick(TICK_SIZE, Theme.MUTED) : new EmptyIcon(TICK_SIZE));
+            option.setIconTextGap(TICK_GAP);
             option.setEnabled(!current);
             option.addActionListener(event -> pick(list, onPick));
             options.put(list, option);
@@ -175,6 +182,30 @@ public class MoveMenu extends JPopupMenu {
                         getInsets().top + g.getFontMetrics().getAscent());
                 g.dispose();
             }
+        }
+    }
+
+    /** A blank icon that only takes up space, so every option's name starts at the same place. */
+    private static final class EmptyIcon implements Icon {
+        private final int size;
+
+        EmptyIcon(int size) {
+            this.size = size;
+        }
+
+        @Override
+        public void paintIcon(Component component, Graphics graphics, int x, int y) {
+            // Nothing to draw.
+        }
+
+        @Override
+        public int getIconWidth() {
+            return size;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return size;
         }
     }
 }

@@ -14,6 +14,7 @@ import javax.swing.BorderFactory;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
+import javax.swing.SwingConstants;
 
 /**
  * A list's title on the board. If the user can rename the list, clicking the title
@@ -27,6 +28,8 @@ public class ListTitle extends JPanel {
     private static final int BOTTOM_PADDING = 12;
     private static final int SIDE_PADDING = 4;
     private static final int LABEL_WIDTH = 220;
+    private static final int PENCIL_SIZE = 14;
+    private static final int PENCIL_GAP = 6;
 
     private final String listName;
     private final int taskCount;
@@ -55,6 +58,9 @@ public class ListTitle extends JPanel {
 
         label.setFont(Theme.getTitleFont(TITLE_SIZE));
         label.setForeground(Theme.TEXT);
+        // The pencil shows after the name while the mouse is over it.
+        label.setHorizontalTextPosition(SwingConstants.LEADING);
+        label.setIconTextGap(PENCIL_GAP);
         showName(false);
         add(label, SHOWING);
 
@@ -86,14 +92,9 @@ public class ListTitle extends JPanel {
 
     /** Shows the name and count, with a small pencil while the mouse is over it. */
     private void showName(boolean hovering) {
-        final String pencil;
-        if (hovering) {
-            pencil = "  <span style='color:#" + hex(Theme.ACCENT) + "'>✎</span>";
-        } else {
-            pencil = "";
-        }
-        label.setText("<html><div style='width:" + LABEL_WIDTH + "px'>" + escape(listName)
-                + "  ·  " + taskCount + pencil + "</div></html>");
+        label.setIcon(hovering ? StatusIcon.pencil(PENCIL_SIZE, Theme.ACCENT) : null);
+        label.setText("<html><div style='width:" + (LABEL_WIDTH - PENCIL_SIZE - PENCIL_GAP) + "px'>"
+                + escape(listName) + "  ·  " + taskCount + "</div></html>");
     }
 
     private void styleField() {
@@ -173,10 +174,6 @@ public class ListTitle extends JPanel {
     @Override
     public Dimension getMaximumSize() {
         return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
-    }
-
-    private static String hex(java.awt.Color colour) {
-        return String.format("%06X", colour.getRGB() & 0xFFFFFF);
     }
 
     private static String escape(String text) {

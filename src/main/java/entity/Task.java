@@ -16,8 +16,10 @@ import java.util.Set;
 public class Task {
     /** The longest a list name can be. */
     public static final int MAX_LIST_NAME_LENGTH = 30;
-    /** The list a task with several assignees (or none) goes in when no list name is set. */
+    /** The list a task with several assignees goes in when no list name is set. */
     public static final String SHARED_LIST = "Shared";
+    /** The list a task with nobody assigned goes in. */
+    public static final String UNASSIGNED_LIST = "Unassigned";
     /** Ends the name of a person's own list, as in "mavi's list". */
     public static final String PERSONAL_LIST_SUFFIX = "'s list";
 
@@ -317,13 +319,16 @@ public class Task {
     }
 
     /**
-     * Returns the list this task is in. A task with one assignee is always in that
-     * person's own list. Any other task is in the list chosen for it, or the shared
-     * list if none was chosen.
+     * Returns the list this task is in. A task with nobody assigned is in Unassigned and a
+     * task with one assignee is always in that person's own list. A task with several
+     * assignees is in the list chosen for it, or the shared list if none was chosen.
      *
      * @return the name of this task's list
      */
     public String getListName() {
+        if (assignees.isEmpty()) {
+            return UNASSIGNED_LIST;
+        }
         if (!isShared()) {
             return assignees.get(0) + PERSONAL_LIST_SUFFIX;
         }
@@ -334,13 +339,13 @@ public class Task {
     }
 
     /**
-     * Returns whether this task is shared, meaning it doesn't have exactly one assignee.
+     * Returns whether this task is shared, meaning at least two people are assigned.
      * Only shared tasks can go in a named list.
      *
-     * @return true unless exactly one person is assigned
+     * @return true if two or more people are assigned
      */
     public boolean isShared() {
-        return assignees.size() != 1;
+        return assignees.size() >= 2;
     }
 
     /**
@@ -364,12 +369,13 @@ public class Task {
     }
 
     /**
-     * Puts this shared task in the list with the given name. A task with one
-     * assignee stays in that person's own list, so it can't be put in a named list.
+     * Puts this shared task in the list with the given name. A task with one assignee
+     * stays in that person's own list and a task with nobody assigned stays in
+     * Unassigned, so neither can be put in a named list.
      *
      * @param listName the list name, or null or blank to go back to the shared list
      * @throws IllegalArgumentException if the task isn't shared, the name is longer than
-     *     MAX_LIST_NAME_LENGTH, or the name looks like a personal list's name
+     *     MAX_LIST_NAME_LENGTH, or the name is Unassigned or looks like a personal list's name
      */
     public void setListName(String listName) {
         if (listName == null || listName.isBlank()) {
@@ -378,10 +384,12 @@ public class Task {
         }
         if (!isShared()) {
             throw new IllegalArgumentException(
-                    "Only shared tasks can go in a named list. This one is in "
-                            + assignees.get(0) + PERSONAL_LIST_SUFFIX + ".");
+                    "Only shared tasks can go in a named list. This one is in " + getListName() + ".");
         }
         final String trimmed = listName.trim();
+        if (UNASSIGNED_LIST.equalsIgnoreCase(trimmed)) {
+            throw new IllegalArgumentException("\"" + UNASSIGNED_LIST + "\" is for tasks with nobody assigned.");
+        }
         if (isPersonalListName(trimmed)) {
             throw new IllegalArgumentException("Names ending in \"" + PERSONAL_LIST_SUFFIX.trim()
                     + "\" are for personal lists.");

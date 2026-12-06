@@ -85,6 +85,18 @@ class OpenBoardPresenterTest {
         assertEquals(List.of("Kitchen", "Shared"), boardViewModel.getState().getTaskListNames());
     }
 
+    /** A task with nobody assigned goes in Unassigned, not Shared. */
+    @Test
+    void prepareSuccessView_taskWithNobodyIsUnassigned() {
+        final List<OpenBoardTaskData> tasks = List.of(
+                new OpenBoardTaskData("t1", "Wash dishes", "", null, TaskStatus.TO_DO,
+                        List.of(), "#F9D5E2", null));
+        presenter.prepareSuccessView(new OpenBoardOutputData("b1", "Family Chores", tasks,
+                Map.of("vida", Permission.EDIT), List.of(), 0));
+
+        assertEquals(List.of("Unassigned"), boardViewModel.getState().getTaskListNames());
+    }
+
     /** Opening a different board clears what was left over from the last one, like filter results. */
     @Test
     void prepareSuccessView_differentBoard_startsFromCleanState() {

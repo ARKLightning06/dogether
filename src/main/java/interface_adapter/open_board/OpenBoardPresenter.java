@@ -69,8 +69,8 @@ public class OpenBoardPresenter implements OpenBoardOutputBoundary {
 
     /**
      * Names the list each task goes in: the list chosen for it if there is one, otherwise
-     * a task with one person is in that person's list and a task with several people
-     * (or nobody) is shared.
+     * a task with one person is in that person's list, a task with nobody is in Unassigned
+     * and a task with several people is shared.
      */
     private static List<String> listNames(List<String> chosenNames, List<List<String>> taskAssignees) {
         final List<String> names = new ArrayList<>();
@@ -78,6 +78,8 @@ public class OpenBoardPresenter implements OpenBoardOutputBoundary {
             final List<String> assignees = taskAssignees.get(i);
             if (i < chosenNames.size() && chosenNames.get(i) != null) {
                 names.add(chosenNames.get(i));
+            } else if (assignees.isEmpty()) {
+                names.add("Unassigned");
             } else if (assignees.size() == 1) {
                 names.add(assignees.get(0) + "'s list");
             } else {

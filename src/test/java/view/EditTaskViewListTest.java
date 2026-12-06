@@ -88,6 +88,15 @@ class EditTaskViewListTest {
         assertEquals(null, added.getListName());
     }
 
+    @Test
+    void aTaskWithNobodyCantPickAList() {
+        openNewTask(List.of());
+
+        assertFalse(view.getListField().isEnabled());
+        assertEquals(0, view.getListChips().getComponentCount());
+        assertTrue(view.getListHint().getText().startsWith("Tasks with nobody assigned go in Unassigned."));
+    }
+
     private static JButton findButton(Container root, String text) {
         for (Component child : root.getComponents()) {
             if (child instanceof JButton && text.equals(((AbstractButton) child).getText())) {

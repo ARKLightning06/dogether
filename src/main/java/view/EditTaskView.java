@@ -658,7 +658,7 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
     /** Turns the List row on or off for the chosen assignees and redraws its chips. */
     private void updateListPicker() {
         final List<String> assignees = parseAssignees();
-        final boolean shared = assignees.size() != 1;
+        final boolean shared = assignees.size() >= 2;
         listField.setEnabled(shared);
         listChips.removeAll();
         if (shared) {
@@ -680,6 +680,9 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
                 listChips.add(chip);
             }
             listHint.setText("Pick a shared list or type a new one. Leave it empty for Shared.");
+        } else if (assignees.isEmpty()) {
+            listHint.setText("Tasks with nobody assigned go in Unassigned. "
+                    + "Pick two or more people to choose a list.");
         } else {
             listHint.setText("Tasks with one person go in " + assignees.get(0) + "'s list.");
         }
@@ -689,7 +692,7 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
 
     /** The list typed or picked, or null when the task stays in its default list. */
     private String chosenList() {
-        if (parseAssignees().size() == 1) {
+        if (parseAssignees().size() < 2) {
             return null;
         }
         return blankToNull(listField.getText());
@@ -1146,10 +1149,11 @@ public class EditTaskView extends JPanel implements PropertyChangeListener {
 
     /**
      * The list to send when saving: the chosen list, an empty name to put a shared
-     * task back in Shared, or null for a task with one person (it stays in their list).
+     * task back in Shared, or null for a task with fewer than two people (it stays in
+     * their own list or in Unassigned).
      */
     private static String listToSave(EditTaskState state) {
-        if (state.getAssignees().size() == 1) {
+        if (state.getAssignees().size() < 2) {
             return null;
         }
         return state.getListName() == null ? "" : state.getListName();

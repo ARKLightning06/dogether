@@ -266,9 +266,10 @@ Each use case is led by the team member shown in brackets. The format follows th
 
 **Extensions**
 - 2a. The user presses Escape or keeps the same name: nothing changes.
-- 3a. The name is empty, longer than 30 characters, or ends in "'s list": the system shows why, and nothing changes.
+- 3a. The name is empty, longer than 30 characters, is "Unassigned", or ends in "'s list": the system shows why, and nothing changes.
 - 4a. The task has only one person: it stays in that person's own list, so Move is turned off.
 - 4b. The user can only view the board: the system says they don't have permission to change lists.
+- 4c. The task has nobody assigned: it stays in the Unassigned list, so Move is turned off until people are added.
 
 ### Stickers (Marina)
 

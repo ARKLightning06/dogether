@@ -466,12 +466,15 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
         return new ArrayList<>(names);
     }
 
-    /** The lists that belong to one person, worked out from the tasks with one assignee. */
+    /**
+     * The lists that can't be renamed or moved into: each person's own list and Unassigned,
+     * worked out from the tasks with fewer than two assignees.
+     */
     private static Set<String> personalListNames(BoardState state) {
         final List<String> listNames = listNameOfEachTask(state);
         final Set<String> personal = new HashSet<>();
         for (int i = 0; i < listNames.size(); i++) {
-            if (valueAt(state.getTaskAssignees(), i, Collections.<String>emptyList()).size() == 1) {
+            if (valueAt(state.getTaskAssignees(), i, Collections.<String>emptyList()).size() < 2) {
                 personal.add(listNames.get(i));
             }
         }
@@ -505,10 +508,13 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
         addAction(actions, edit, 1);
         if (taskMoveListener != null) {
             final JButton move = actionButton(MOVE_TEXT, Color.WHITE);
-            // A task with one person stays in their own list, so only shared tasks can move.
-            final boolean shared = assignees.size() != 1;
+            // A task with one person stays in their own list and a task with nobody stays in
+            // Unassigned, so only tasks with two or more people can move.
+            final boolean shared = assignees.size() >= 2;
             if (shared) {
                 move.setToolTipText("Move this task to another shared list");
+            } else if (assignees.isEmpty()) {
+                move.setToolTipText("Assign people to this task before moving it");
             } else {
                 move.setToolTipText("Only shared tasks can move between lists");
             }

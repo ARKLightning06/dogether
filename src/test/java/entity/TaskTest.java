@@ -425,4 +425,36 @@ class TaskTest {
 
         assertEquals("Kitchen", new Task(task).getListName());
     }
+
+    /**
+     * Tests that a task with nobody assigned is in Unassigned and can't be put in a named list.
+     */
+    @Test
+    void testUnassignedTaskCantGoInANamedList() {
+        final Task nobody = new Task("t3", NAME, DESCRIPTION, null, COLOUR, List.of());
+
+        assertEquals(Task.UNASSIGNED_LIST, nobody.getListName());
+        assertFalse(nobody.isShared());
+        assertThrows(IllegalArgumentException.class, () -> nobody.setListName("Kitchen"));
+    }
+
+    /**
+     * Tests that a shared list can't be called Unassigned.
+     */
+    @Test
+    void testSharedTaskCantTakeTheUnassignedName() {
+        assertThrows(IllegalArgumentException.class, () -> task.setListName("unassigned"));
+    }
+
+    /**
+     * Tests that a task in a named list goes to Unassigned when everyone is taken off it.
+     */
+    @Test
+    void testTaskLeftWithNobodyGoesToUnassigned() {
+        task.setListName("Kitchen");
+
+        task.update(NAME, DESCRIPTION, null, COLOUR, List.of(), TaskStatus.TO_DO);
+
+        assertEquals(Task.UNASSIGNED_LIST, task.getListName());
+    }
 }

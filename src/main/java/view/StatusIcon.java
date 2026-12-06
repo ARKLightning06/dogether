@@ -10,12 +10,14 @@ import java.awt.RenderingHints;
 import java.awt.geom.Arc2D;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
+import java.awt.geom.Rectangle2D;
 import javax.swing.Icon;
 
 /**
  * A small drawn icon for a task's status: an empty ring for to do, a half filled ring for
- * in progress and a filled circle with a tick for done. The icons are drawn instead of
- * using text symbols, because some fonts don't have those symbols and show empty boxes.
+ * in progress and a filled circle with a tick for done. There is also a plain tick and a
+ * pencil for menus and list titles. The icons are drawn instead of using text symbols,
+ * because some fonts don't have those symbols and show empty boxes.
  */
 public final class StatusIcon implements Icon {
     private static final float RING_WIDTH = 1.8f;
@@ -34,10 +36,15 @@ public final class StatusIcon implements Icon {
     private static final double PLAIN_TICK_LEFT_X = 0.1;
     private static final double PLAIN_TICK_BOTTOM_X = 0.38;
     private static final double PLAIN_TICK_RIGHT_X = 0.9;
+    private static final double PENCIL_ANGLE = -45;
+    private static final double PENCIL_WIDTH = 0.3;
+    private static final double PENCIL_TIP = 0.25;
+    private static final double PENCIL_GAP = 0.06;
+    private static final double PENCIL_ERASER = 0.14;
 
     /** Which picture to draw. */
     enum Shape {
-        RING, HALF, FILLED_TICK, TICK
+        RING, HALF, FILLED_TICK, TICK, PENCIL
     }
 
     private final Shape shape;
@@ -82,6 +89,17 @@ public final class StatusIcon implements Icon {
     }
 
     /**
+     * Returns a small slanted pencil, shown when a list name can be clicked to rename it.
+     *
+     * @param size the width and height in pixels
+     * @param colour the colour to draw in
+     * @return the icon
+     */
+    public static StatusIcon pencil(int size, Color colour) {
+        return new StatusIcon(Shape.PENCIL, size, colour);
+    }
+
+    /**
      * Returns which picture this icon draws.
      *
      * @return the shape
@@ -119,6 +137,8 @@ public final class StatusIcon implements Icon {
             g2.fill(new Ellipse2D.Double(0, 0, size, size));
             g2.setColor(Color.WHITE);
             drawTick(g2, TICK_LEFT_X, TICK_LEFT_Y, TICK_BOTTOM_X, TICK_BOTTOM_Y, TICK_RIGHT_X, TICK_RIGHT_Y);
+        } else if (shape == Shape.PENCIL) {
+            drawPencil(g2);
         } else {
             drawTick(g2, PLAIN_TICK_LEFT_X, PLAIN_TICK_LEFT_Y, PLAIN_TICK_BOTTOM_X, PLAIN_TICK_BOTTOM_Y,
                     PLAIN_TICK_RIGHT_X, PLAIN_TICK_RIGHT_Y);
@@ -134,6 +154,27 @@ public final class StatusIcon implements Icon {
         tick.lineTo(size * bottomX, size * bottomY);
         tick.lineTo(size * rightX, size * rightY);
         g2.draw(tick);
+    }
+
+    /** A pencil lying from bottom left to top right: a pointed tip, a body and an eraser end. */
+    private void drawPencil(Graphics2D g2) {
+        final Graphics2D pen = (Graphics2D) g2.create();
+        pen.rotate(Math.toRadians(PENCIL_ANGLE), size / 2.0, size / 2.0);
+        final double width = size * PENCIL_WIDTH;
+        final double top = (size - width) / 2;
+        final double tipLength = size * PENCIL_TIP;
+        final Path2D.Double tip = new Path2D.Double();
+        tip.moveTo(0, size / 2.0);
+        tip.lineTo(tipLength, top);
+        tip.lineTo(tipLength, top + width);
+        tip.closePath();
+        pen.fill(tip);
+        final double gap = size * PENCIL_GAP;
+        final double eraser = size * PENCIL_ERASER;
+        pen.fill(new Rectangle2D.Double(tipLength + gap, top,
+                size - tipLength - 2 * gap - eraser, width));
+        pen.fill(new Rectangle2D.Double(size - eraser, top, eraser, width));
+        pen.dispose();
     }
 
     @Override
