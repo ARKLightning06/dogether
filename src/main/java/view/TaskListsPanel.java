@@ -61,6 +61,8 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     static final String NO_TASKS_TEXT = "No tasks yet. Add one to get started!";
     /** Shown when the board has tasks but none match the filter. */
     static final String NO_MATCHES_TEXT = "No tasks match this filter.";
+    /** Text of the button that takes back your completion of a task. */
+    static final String UNDO_TEXT = "↺ Undo";
 
     private static final int CARD_WIDTH = 270;
     private static final int GAP = 20;
@@ -87,6 +89,10 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     private static final float STATUS_SIZE = 11f;
     private static final Color DONE_COLOR = new Color(0x38734E);
     private static final Color IN_PROGRESS_COLOR = new Color(0x92651F);
+    /** A lighter green than DONE_COLOR, for "you've finished your part". */
+    private static final Color MY_PART_DONE_COLOR = new Color(0x6BB892);
+    /** Added after the status when the user has done their part of a shared task. */
+    static final String MY_PART_DONE_SUFFIX = " · your part done";
     private static final DateTimeFormatter DEADLINE_FORMAT =
             DateTimeFormatter.ofPattern("MMM d", Locale.ENGLISH);
 
@@ -95,6 +101,7 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
     private final JLabel emptyLabel = new JLabel(NO_TASKS_TEXT);
     private Consumer<String> taskClickListener = taskId -> { };
     private Consumer<String> taskCompleteListener;
+    private Consumer<String> taskUndoListener;
     private Set<String> completedByUser = Collections.emptySet();
     private String currentUsername;
 
@@ -133,6 +140,16 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
      */
     public void setTaskCompleteListener(Consumer<String> listener) {
         taskCompleteListener = listener;
+        redraw();
+    }
+
+    /**
+     * Connects the undo action, so a task you completed shows an Undo button.
+     *
+     * @param listener the undo callback receiving the task ID
+     */
+    public void setTaskUndoListener(Consumer<String> listener) {
+        taskUndoListener = listener;
         redraw();
     }
 
@@ -293,20 +310,24 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
         body.setBorder(BorderFactory.createEmptyBorder(
                 ROW_PADDING, ROW_PADDING, ROW_PADDING, ROW_PADDING));
 
+        // On a shared task, finishing your part doesn't make the task Done until
+        // everyone has, so the row shows a lighter tick to say your part is done.
+        final boolean myPartDone = status != TaskStatus.DONE && completedByUser.contains(taskId);
         final JLabel nameLabel = buildNameLabel(state, index, status);
-        final JLabel icon = buildStatusIcon(status);
+        final JLabel icon = buildStatusIcon(status, myPartDone);
         final JPanel heading = new JPanel(new BorderLayout(VERTICAL_GAP, 0));
         heading.setOpaque(false);
         heading.add(icon, BorderLayout.WEST);
         heading.add(nameLabel, BorderLayout.CENTER);
         body.add(heading, BorderLayout.NORTH);
 
-        final JLabel statusLabel = buildStatusLabel(status);
+        final JLabel statusLabel = buildStatusLabel(status, myPartDone);
         final JPanel info = buildInfoPanel(statusLabel, deadline, assignees);
         body.add(info, BorderLayout.CENTER);
 
+        // The board can redraw before the user is known, and Map.of can't look up null.
         final boolean canEdit = taskCompleteListener == null
-                || state.getMembers().get(currentUsername) == Permission.EDIT;
+                || currentUsername != null && state.getMembers().get(currentUsername) == Permission.EDIT;
         attachRowClick(canEdit, taskId,
                 new Component[] {row, body, heading, nameLabel, icon, info, statusLabel});
 
@@ -328,15 +349,25 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
         return nameLabel;
     }
 
-    private JLabel buildStatusIcon(TaskStatus status) {
-        final JLabel icon = new JLabel(marker(status));
+    private JLabel buildStatusIcon(TaskStatus status, boolean myPartDone) {
+        final JLabel icon;
+        if (myPartDone) {
+            icon = new JLabel(marker(TaskStatus.DONE));
+            icon.setForeground(MY_PART_DONE_COLOR);
+        } else {
+            icon = new JLabel(marker(status));
+            icon.setForeground(status == TaskStatus.DONE ? DONE_COLOR : Theme.MUTED);
+        }
         icon.setFont(Theme.getBodyFont(Font.BOLD, ICON_SIZE));
-        icon.setForeground(status == TaskStatus.DONE ? DONE_COLOR : Theme.MUTED);
         return icon;
     }
 
-    private JLabel buildStatusLabel(TaskStatus status) {
-        final JLabel statusLabel = new JLabel(FilterTasksPanel.readable(status));
+    private JLabel buildStatusLabel(TaskStatus status, boolean myPartDone) {
+        String text = FilterTasksPanel.readable(status);
+        if (myPartDone) {
+            text = text + MY_PART_DONE_SUFFIX;
+        }
+        final JLabel statusLabel = new JLabel(text);
         final Color statusColor;
         if (status == TaskStatus.DONE) {
             statusColor = DONE_COLOR;
@@ -389,10 +420,19 @@ public class TaskListsPanel extends JPanel implements PropertyChangeListener {
         edit.setEnabled(canEdit);
         edit.addActionListener(event -> taskClickListener.accept(taskId));
         final boolean completed = completedByUser.contains(taskId);
-        final JButton complete = actionButton(completed ? "✓ Done" : "Complete", Theme.MINT);
-        complete.setEnabled(!completed && currentUsername != null
-                && assignees.contains(currentUsername));
-        complete.addActionListener(event -> taskCompleteListener.accept(taskId));
+        final boolean assigned = currentUsername != null && assignees.contains(currentUsername);
+        final JButton complete;
+        if (completed && taskUndoListener != null) {
+            // You already finished this task, so the button takes it back instead.
+            complete = actionButton(UNDO_TEXT, Theme.BUTTER);
+            complete.setToolTipText("Mark this task as not done");
+            complete.setEnabled(assigned);
+            complete.addActionListener(event -> taskUndoListener.accept(taskId));
+        } else {
+            complete = actionButton(completed ? "✓ Done" : "Complete", Theme.MINT);
+            complete.setEnabled(!completed && assigned);
+            complete.addActionListener(event -> taskCompleteListener.accept(taskId));
+        }
         actions.add(edit);
         actions.add(complete);
         return actions;

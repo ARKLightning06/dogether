@@ -117,6 +117,34 @@ public class Task {
     }
 
     /**
+     * Takes back the given user's completion of this task.
+     *
+     * <p>If the task was DONE, it goes back to IN_PROGRESS, because not
+     * every assignee has completed it anymore.
+     *
+     * @param username the username undoing their completion
+     * @throws IllegalArgumentException if the user is not assigned
+     * @throws IllegalStateException if the user has not completed it
+     */
+    public void unmarkCompleteBy(String username) {
+        if (!isAssignedTo(username)) {
+            throw new IllegalArgumentException(
+                    "User is not assigned to this task.");
+        }
+
+        if (!isCompletedBy(username)) {
+            throw new IllegalStateException(
+                    "User has not completed this task.");
+        }
+
+        completedBy.remove(username);
+
+        if (status == TaskStatus.DONE) {
+            status = TaskStatus.IN_PROGRESS;
+        }
+    }
+
+    /**
      * Returns whether every assigned user has completed this task.
      *
      * <p>A task with no assignees is not considered fully complete.

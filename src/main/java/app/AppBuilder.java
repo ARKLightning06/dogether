@@ -21,6 +21,8 @@ import interface_adapter.board.BoardState;
 import interface_adapter.board.BoardViewModel;
 import interface_adapter.complete_task.CompleteTaskController;
 import interface_adapter.complete_task.CompleteTaskPresenter;
+import interface_adapter.undo_complete_task.UndoCompleteTaskController;
+import interface_adapter.undo_complete_task.UndoCompleteTaskPresenter;
 import interface_adapter.create_board.CreateBoardController;
 import interface_adapter.create_board.CreateBoardPresenter;
 import interface_adapter.create_board.CreateBoardState;
@@ -72,6 +74,8 @@ import use_case.add_task.AddTaskInteractor;
 import use_case.add_task.AddTaskOutputData;
 import use_case.complete_task.CompleteTaskInteractor;
 import use_case.complete_task.CompleteTaskOutputData;
+import use_case.undo_complete_task.UndoCompleteTaskInteractor;
+import use_case.undo_complete_task.UndoCompleteTaskOutputData;
 import use_case.create_board.CreateBoardInteractor;
 import use_case.create_board.CreateBoardOutputData;
 import use_case.edit_task.EditTaskInteractor;
@@ -460,6 +464,23 @@ public final class AppBuilder {
     }
 
     /**
+     * Wires undoing a completion to refresh the board after success.
+     *
+     * @return the undo controller
+     */
+    private UndoCompleteTaskController buildUndoCompleteTaskController() {
+        return new UndoCompleteTaskController(new UndoCompleteTaskInteractor(boards,
+                new UndoCompleteTaskPresenter(boardModel) {
+                    /** {@inheritDoc} */
+                    @Override
+                    public void prepareSuccessView(UndoCompleteTaskOutputData out) {
+                        super.prepareSuccessView(out);
+                        mediator.mutationSucceeded();
+                    }
+                }));
+    }
+
+    /**
      * Connects add and edit task use cases to the shared editor.
      */
     private void buildTaskEditor() {
@@ -570,6 +591,8 @@ public final class AppBuilder {
                 });
         boardView.setTaskClickListener(mediator::editTaskRequested);
         taskLists.setTaskCompleteListener(mediator::completeTaskRequested);
+        final UndoCompleteTaskController undo = buildUndoCompleteTaskController();
+        taskLists.setTaskUndoListener(id -> undo.execute(username(), currentBoardId, id));
         JPanel root = wrap(boardView, "Back to dashboard", this::loadDashboard);
         views.addView(root, BoardView.VIEW_NAME);
     }

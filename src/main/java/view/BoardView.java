@@ -2,20 +2,32 @@ package view;
 
 import interface_adapter.board.BoardState;
 import interface_adapter.board.BoardViewModel;
+import java.awt.AlphaComposite;
+import java.awt.BasicStroke;
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Cursor;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.Point;
+import java.awt.RenderingHints;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
+import java.awt.geom.Path2D;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
+import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JLayeredPane;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
+import javax.swing.Timer;
 
 /**
  * The board view: everything a member sees once they open a board.
@@ -30,6 +42,12 @@ public class BoardView extends JPanel implements PropertyChangeListener {
     public static final String VIEW_NAME = "board";
 
     private static final String DEFAULT_TITLE = "Board";
+    /** Pop-up text when finishing a task earns the board a star. */
+    static final String STAR_EARNED_TEXT = "Yay! You earned a gold star!";
+    /** How long the pop-up stays fully shown before it starts to fade, in milliseconds. */
+    private static final int MESSAGE_MILLIS = 2500;
+    /** Time between fade steps, in milliseconds. */
+    private static final int FADE_STEP_MILLIS = 40;
     private static final int MARGIN = 20;
     private static final int GAP = 14;
 
@@ -40,6 +58,14 @@ public class BoardView extends JPanel implements PropertyChangeListener {
     private final TaskListsPanel taskLists;
     private final JLabel titleLabel = new JLabel(DEFAULT_TITLE);
     private final JLabel errorLabel = new JLabel(" ");
+    /** Pops up "+1 star earned" or how many people finished, right after completing a task. */
+    private final CompletionMessage completionMessage = new CompletionMessage();
+    private final Timer fadeCompletionMessage = new Timer(FADE_STEP_MILLIS, event -> fadeStep());
+    private final Timer startFading = new Timer(MESSAGE_MILLIS, event -> fadeCompletionMessage.start());
+    /** The part of the title row the pop-up sits in, lined up with the filter buttons. */
+    private final JPanel popupRow = new PopupRow();
+    /** The last completion shown, so the same one isn't shown again when the board reloads. */
+    private String shownCompletion;
     private final JButton addTaskButton = new JButton("+ Add task");
 
     /**
@@ -126,9 +152,17 @@ public class BoardView extends JPanel implements PropertyChangeListener {
         final JPanel titleRow = new JPanel(new BorderLayout());
         titleRow.setOpaque(false);
         titleRow.add(titleLabel, BorderLayout.WEST);
+        final JPanel starsArea = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        starsArea.setOpaque(false);
         if (starsBar != null) {
-            titleRow.add(starsBar, BorderLayout.EAST);
+            starsArea.add(starsBar);
         }
+        titleRow.add(starsArea, BorderLayout.EAST);
+        // The completion pop-up sits right above the filter buttons.
+        completionMessage.setVisible(false);
+        startFading.setRepeats(false);
+        titleRow.add(popupRow, BorderLayout.CENTER);
+        popupRow.add(completionMessage);
 
         // Under the title: an error message from any use case, shown only when there is one.
         errorLabel.setFont(Theme.getBodyFont(Font.PLAIN, 13f));
@@ -204,9 +238,188 @@ public class BoardView extends JPanel implements PropertyChangeListener {
             errorLabel.setText(error);
             errorLabel.setVisible(true);
         }
+        showCompletionMessage(state);
         // StarsShopBar has a TODO to read the stars from BoardState; this is where that happens.
         if (starsBar != null) {
             starsBar.setStars(state.getStars());
+        }
+    }
+
+    /**
+     * Pops up a short message after the user completes a task: "+1 star earned"
+     * when that finished the task for everyone, otherwise how many have finished.
+     * Each completion is shown once, then fades away after a few seconds.
+     *
+     * @param state the board state with the last completion
+     */
+    private void showCompletionMessage(BoardState state) {
+        final String taskId = state.getLastCompletedTaskId();
+        if (taskId == null) {
+            return;
+        }
+        final String key = taskId + ":" + state.getLastTaskCompletedCount();
+        if (key.equals(shownCompletion)) {
+            return;
+        }
+        shownCompletion = key;
+        if (state.isLastTaskFullyComplete()) {
+            completionMessage.setText(STAR_EARNED_TEXT);
+            completionMessage.setIcon(new GoldStarIcon());
+        } else {
+            completionMessage.setIcon(null);
+            completionMessage.setText("Your part's done · " + state.getLastTaskCompletedCount()
+                    + " of " + state.getLastTaskAssignedCount() + " finished");
+        }
+        fadeCompletionMessage.stop();
+        completionMessage.setOpacity(1f);
+        completionMessage.setVisible(true);
+        popupRow.revalidate();
+        popupRow.repaint();
+        startFading.restart();
+    }
+
+    /**
+     * Holds the pop-up and centres it over the filter buttons in the row below.
+     * It keeps the pop-up's height even while hidden, so nothing moves when it shows.
+     */
+    private final class PopupRow extends JPanel {
+        PopupRow() {
+            super(null);
+            setOpaque(false);
+        }
+
+        @Override
+        public Dimension getPreferredSize() {
+            return new Dimension(0, completionMessage.getPreferredSize().height);
+        }
+
+        @Override
+        public void doLayout() {
+            final Dimension size = completionMessage.getPreferredSize();
+            int centreX = getWidth() / 2;
+            final JPanel buttons = filterPanel.getStatusTrack();
+            if (buttons.getWidth() > 0 && SwingUtilities.getAncestorOfClass(BoardView.class, buttons) != null) {
+                final Point filterCentre = SwingUtilities.convertPoint(buttons, buttons.getWidth() / 2, 0, this);
+                centreX = filterCentre.x;
+            }
+            final int x = Math.max(0, Math.min(centreX - size.width / 2, getWidth() - size.width));
+            completionMessage.setBounds(x, (getHeight() - size.height) / 2, size.width, size.height);
+        }
+    }
+
+    /** Makes the pop-up a little more see-through, and hides it once it's gone. */
+    private void fadeStep() {
+        final float opacity = completionMessage.getOpacity() - CompletionMessage.FADE_STEP;
+        if (opacity <= 0f) {
+            fadeCompletionMessage.stop();
+            completionMessage.setVisible(false);
+        } else {
+            completionMessage.setOpacity(opacity);
+        }
+    }
+
+    JLabel getCompletionMessage() {
+        return completionMessage;
+    }
+
+    /**
+     * A five-pointed gold star, shown after the pop-up's text.
+     */
+    private static final class GoldStarIcon implements Icon {
+        private static final int SIZE = 22;
+        private static final int POINTS = 5;
+        private static final double INNER_RATIO = 0.45;
+
+        @Override
+        public void paintIcon(Component component, Graphics graphics, int x, int y) {
+            final Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            final Path2D star = new Path2D.Double();
+            final double centreX = x + SIZE / 2.0;
+            final double centreY = y + SIZE / 2.0 + 1;
+            final double outer = SIZE / 2.0;
+            for (int i = 0; i < POINTS * 2; i++) {
+                final double radius = i % 2 == 0 ? outer : outer * INNER_RATIO;
+                final double angle = -Math.PI / 2 + i * Math.PI / POINTS;
+                final double pointX = centreX + radius * Math.cos(angle);
+                final double pointY = centreY + radius * Math.sin(angle);
+                if (i == 0) {
+                    star.moveTo(pointX, pointY);
+                } else {
+                    star.lineTo(pointX, pointY);
+                }
+            }
+            star.closePath();
+            g.setColor(Theme.STAR);
+            g.fill(star);
+            g.setColor(Theme.STATUS_PROGRESS_INK);
+            g.draw(star);
+            g.dispose();
+        }
+
+        @Override
+        public int getIconWidth() {
+            return SIZE;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return SIZE;
+        }
+    }
+
+    /**
+     * A rounded butter-coloured pop-up that can fade out, used for the completion message.
+     */
+    private static final class CompletionMessage extends JLabel {
+        /** How much more see-through the pop-up gets on each fade step. */
+        static final float FADE_STEP = 0.08f;
+        private static final int ARC = 22;
+        private static final int VERTICAL_PADDING = 10;
+        private static final int HORIZONTAL_PADDING = 20;
+        private static final float TEXT_SIZE = 16f;
+        private static final int ICON_GAP = 8;
+        private float opacity = 1f;
+
+        CompletionMessage() {
+            setFont(Theme.getBodyFont(Font.BOLD, TEXT_SIZE));
+            // The star sits after the text.
+            setHorizontalTextPosition(LEFT);
+            setIconTextGap(ICON_GAP);
+            setForeground(Theme.TEXT);
+            setOpaque(false);
+            setBorder(BorderFactory.createEmptyBorder(
+                    VERTICAL_PADDING, HORIZONTAL_PADDING, VERTICAL_PADDING, HORIZONTAL_PADDING));
+        }
+
+        float getOpacity() {
+            return opacity;
+        }
+
+        void setOpacity(float opacity) {
+            this.opacity = opacity;
+            repaint();
+        }
+
+        @Override
+        public void paint(Graphics graphics) {
+            final Graphics2D g = (Graphics2D) graphics.create();
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, opacity));
+            super.paint(g);
+            g.dispose();
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            final Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(Theme.BUTTER);
+            g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, ARC, ARC);
+            g.setColor(Theme.STAR);
+            g.setStroke(new BasicStroke(2f));
+            g.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, ARC, ARC);
+            g.dispose();
+            super.paintComponent(graphics);
         }
     }
 }

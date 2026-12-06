@@ -5,6 +5,7 @@ import interface_adapter.board.BoardState;
 import interface_adapter.board.BoardViewModel;
 import interface_adapter.filter_tasks_by_status.FilterTasksController;
 import java.awt.BasicStroke;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -51,6 +52,8 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
     private final FilterTasksController controller;
     /** One button per status, in order; the null key is the All button. */
     private final Map<TaskStatus, StatusButton> statusButtons = new LinkedHashMap<>();
+    /** The rounded track the status buttons sit in. */
+    private final JPanel statusTrack = new StatusTrack();
     private final JCheckBox onlyMineBox = new JCheckBox("Only my tasks");
     private final JLabel countLabel = new JLabel(" ");
     private final JLabel errorLabel = new JLabel(" ");
@@ -75,6 +78,7 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
         for (TaskStatus status : TaskStatus.values()) {
             addStatusButton(status, readable(status));
         }
+        add(statusTrack);
         add(Box.createHorizontalStrut(SECTION_GAP));
         styleOnlyMineCheckBox();
         add(onlyMineBox);
@@ -167,6 +171,15 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
         return selectedStatus;
     }
 
+    /**
+     * Returns the rounded row holding the status buttons, so the board can line things up with it.
+     *
+     * @return the status buttons' row
+     */
+    JPanel getStatusTrack() {
+        return statusTrack;
+    }
+
     JCheckBox getOnlyMineBox() {
         return onlyMineBox;
     }
@@ -179,17 +192,45 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
         return errorLabel;
     }
 
+    /**
+     * Returns whether a status's button is the selected one.
+     *
+     * @param status the status, or null for the All button
+     * @return whether that button is selected
+     */
+    boolean isChosen(TaskStatus status) {
+        return statusButtons.get(status).isChosen();
+    }
+
+    /**
+     * Returns the colour a status's button fills with when it is selected:
+     * pink for All, lavender for To do, light yellow for In progress, mint for Done.
+     *
+     * @param status the status, or null for the All button
+     * @return the fill colour
+     */
+    static Color chosenColour(TaskStatus status) {
+        if (status == null) {
+            return Theme.ACCENT;
+        }
+        switch (status) {
+            case TO_DO:
+                return Theme.LAVENDER;
+            case IN_PROGRESS:
+                return Theme.LEMON;
+            default:
+                return Theme.MINT;
+        }
+    }
+
     private void addStatusButton(TaskStatus status, String label) {
-        final StatusButton button = new StatusButton(label);
+        final StatusButton button = new StatusButton(label, chosenColour(status));
         button.addActionListener(event -> {
             selectStatus(status);
             applyFilter();
         });
-        if (!statusButtons.isEmpty()) {
-            add(Box.createHorizontalStrut(BUTTON_GAP));
-        }
         statusButtons.put(status, button);
-        add(button);
+        statusTrack.add(button);
     }
 
     private void selectStatus(TaskStatus status) {
@@ -211,18 +252,45 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
     }
 
     /**
-     * A rounded status button. The chosen one is filled with the Theme accent;
-     * the others are white with a thin frame line.
+     * The white rounded track behind the status buttons, with a thin frame line,
+     * so the four buttons read as one control.
+     */
+    private static final class StatusTrack extends JPanel {
+        private static final int ARC = 20;
+        private static final int PADDING = 3;
+
+        StatusTrack() {
+            super(new FlowLayout(FlowLayout.LEFT, 2, 0));
+            setOpaque(false);
+            setBorder(BorderFactory.createEmptyBorder(PADDING, PADDING, PADDING, PADDING));
+        }
+
+        @Override
+        protected void paintComponent(Graphics graphics) {
+            final Graphics2D g = (Graphics2D) graphics.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setColor(Theme.WHITEBOARD);
+            g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, ARC, ARC);
+            g.setColor(Theme.FRAME);
+            g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, ARC, ARC);
+            g.dispose();
+        }
+    }
+
+    /**
+     * One status in the track. The chosen one is filled with the Theme accent and
+     * has white bold text; the others have muted text and a soft fill on hover.
      */
     private static final class StatusButton extends JButton {
         private static final int ARC = 16;
-        private static final int VERTICAL_PADDING = 6;
+        private static final int VERTICAL_PADDING = 5;
         private static final int HORIZONTAL_PADDING = 14;
+        private final Color chosenFill;
         private boolean chosen;
 
-        StatusButton(String text) {
+        StatusButton(String text, Color chosenFill) {
             super(text);
-            setFont(Theme.getBodyFont(Font.BOLD, CONTROL_SIZE));
+            this.chosenFill = chosenFill;
             setContentAreaFilled(false);
             setFocusPainted(false);
             setBorderPainted(false);
@@ -231,11 +299,19 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             setBorder(BorderFactory.createEmptyBorder(
                     VERTICAL_PADDING, HORIZONTAL_PADDING, VERTICAL_PADDING, HORIZONTAL_PADDING));
+            setChosen(false);
         }
 
         void setChosen(boolean chosen) {
             this.chosen = chosen;
-            setForeground(chosen ? Theme.WHITEBOARD : Theme.TEXT);
+            if (chosen) {
+                // White text on the pink All button, dark text on the pale status colours.
+                setForeground(chosenFill.equals(Theme.ACCENT) ? Theme.WHITEBOARD : Theme.TEXT);
+                setFont(Theme.getBodyFont(Font.BOLD, CONTROL_SIZE));
+            } else {
+                setForeground(Theme.MUTED);
+                setFont(Theme.getBodyFont(Font.PLAIN, CONTROL_SIZE));
+            }
             repaint();
         }
 
@@ -248,17 +324,11 @@ public class FilterTasksPanel extends JPanel implements PropertyChangeListener {
             final Graphics2D g = (Graphics2D) graphics.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             if (chosen) {
-                g.setColor(Theme.ACCENT);
+                g.setColor(chosenFill);
+                g.fillRoundRect(0, 0, getWidth(), getHeight(), ARC, ARC);
             } else if (getModel().isRollover()) {
                 g.setColor(Theme.BACKGROUND);
-            } else {
-                g.setColor(Theme.WHITEBOARD);
-            }
-            g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, ARC, ARC);
-            if (!chosen) {
-                g.setColor(Theme.FRAME);
-                g.setStroke(new BasicStroke(1f));
-                g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, ARC, ARC);
+                g.fillRoundRect(0, 0, getWidth(), getHeight(), ARC, ARC);
             }
             g.dispose();
             super.paintComponent(graphics);

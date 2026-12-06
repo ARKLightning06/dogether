@@ -120,4 +120,30 @@ class BoardViewTest {
         assertEquals(List.of(1), TaskListsPanel.groupByList(viewModel.getState())
                 .get(TaskListsPanel.DEFAULT_LIST));
     }
+
+    @Test
+    void finishingATaskForEveryoneShowsTheStarMessage() {
+        viewModel.getState().setLastTaskCompletion("t1", 2, 2, true);
+        viewModel.firePropertyChanged();
+
+        assertTrue(boardView.getCompletionMessage().isVisible());
+        assertEquals("Yay! You earned a gold star!", boardView.getCompletionMessage().getText());
+        assertTrue(boardView.getCompletionMessage().getIcon() != null);
+    }
+
+    @Test
+    void finishingYourPartShowsHowManyHaveFinished() {
+        viewModel.getState().setLastTaskCompletion("t1", 1, 3, false);
+        viewModel.firePropertyChanged();
+
+        assertEquals("Your part's done · 1 of 3 finished", boardView.getCompletionMessage().getText());
+        assertNull(boardView.getCompletionMessage().getIcon());
+    }
+
+    @Test
+    void noMessageBeforeAnyTaskIsCompleted() {
+        viewModel.firePropertyChanged();
+
+        assertFalse(boardView.getCompletionMessage().isVisible());
+    }
 }

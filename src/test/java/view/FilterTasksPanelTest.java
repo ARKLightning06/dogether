@@ -120,6 +120,22 @@ class FilterTasksPanelTest {
     }
 
     @Test
+    void eachStatusButtonHasItsOwnColour() {
+        assertEquals(Theme.ACCENT, FilterTasksPanel.chosenColour(null));
+        assertEquals(Theme.LAVENDER, FilterTasksPanel.chosenColour(TaskStatus.TO_DO));
+        assertEquals(Theme.LEMON, FilterTasksPanel.chosenColour(TaskStatus.IN_PROGRESS));
+        assertEquals(Theme.MINT, FilterTasksPanel.chosenColour(TaskStatus.DONE));
+    }
+
+    @Test
+    void chosenStatusButtonsUseDarkTextOnTheirPastel() {
+        panel.getStatusButton(TaskStatus.TO_DO).doClick();
+
+        assertEquals(Theme.TEXT, panel.getStatusButton(TaskStatus.TO_DO).getForeground());
+        assertEquals(Theme.MUTED, panel.getStatusButton(null).getForeground());
+    }
+
+    @Test
     void statusesAreShownInPlainWords() {
         assertEquals("To do", FilterTasksPanel.readable(TaskStatus.TO_DO));
         assertEquals("In progress", FilterTasksPanel.readable(TaskStatus.IN_PROGRESS));
@@ -138,6 +154,6 @@ class FilterTasksPanelTest {
     }
 
     private boolean isChosen(TaskStatus status) {
-        return panel.getStatusButton(status).getForeground().equals(Theme.WHITEBOARD);
+        return panel.isChosen(status);
     }
 }

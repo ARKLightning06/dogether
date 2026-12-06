@@ -1,6 +1,7 @@
 package view;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import entity.TaskStatus;
@@ -200,5 +201,105 @@ class TaskListsPanelTest {
         final JPanel card = new JPanel();
         card.setPreferredSize(new java.awt.Dimension(width, height));
         return card;
+    }
+
+    @Test
+    void doingYourPartOfASharedTaskShowsItOnTheRow() {
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Finish README"));
+        viewModel.setTaskStatuses(List.of(TaskStatus.TO_DO));
+        viewModel.setTaskAssignees(List.of(List.of("mavi", "andrew")));
+        panel.setTaskCompleteListener(id -> { });
+        panel.setPersonalCompletion("mavi", java.util.Set.of("t1"));
+        viewModel.firePropertyChanged();
+
+        assertTrue(hasLabel(panel.getCards(), "To do" + TaskListsPanel.MY_PART_DONE_SUFFIX));
+    }
+
+    @Test
+    void aTaskYouHaventDoneShowsJustItsStatus() {
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Finish README"));
+        viewModel.setTaskStatuses(List.of(TaskStatus.TO_DO));
+        viewModel.setTaskAssignees(List.of(List.of("mavi", "andrew")));
+        panel.setTaskCompleteListener(id -> { });
+        panel.setPersonalCompletion("mavi", java.util.Set.of());
+        viewModel.firePropertyChanged();
+
+        assertTrue(hasLabel(panel.getCards(), "To do"));
+    }
+
+    @Test
+    void aTaskYouCompletedShowsAnUndoButton() {
+        final String[] undone = new String[1];
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Finish README"));
+        viewModel.setTaskStatuses(List.of(TaskStatus.DONE));
+        viewModel.setTaskAssignees(List.of(List.of("mavi")));
+        panel.setTaskCompleteListener(id -> { });
+        panel.setTaskUndoListener(id -> undone[0] = id);
+        panel.setPersonalCompletion("mavi", java.util.Set.of("t1"));
+        viewModel.firePropertyChanged();
+
+        final javax.swing.JButton undo = findButton(panel.getCards(), TaskListsPanel.UNDO_TEXT);
+        assertTrue(undo.isEnabled());
+        undo.doClick();
+
+        assertEquals("t1", undone[0]);
+    }
+
+    @Test
+    void drawingBeforeTheUserIsKnownDoesNotCrash() {
+        viewModel.setMembers(java.util.Map.of("mavi", entity.Permission.EDIT));
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Finish README"));
+        viewModel.setTaskStatuses(List.of(TaskStatus.TO_DO));
+        viewModel.setTaskAssignees(List.of(List.of("mavi")));
+        panel.setTaskCompleteListener(id -> { });
+
+        viewModel.firePropertyChanged();
+
+        assertEquals(1, panel.getCards().getComponentCount());
+    }
+
+    @Test
+    void withoutAnUndoActionACompletedTaskShowsDone() {
+        viewModel.setTaskIds(List.of("t1"));
+        viewModel.setTaskNames(List.of("Finish README"));
+        viewModel.setTaskStatuses(List.of(TaskStatus.DONE));
+        viewModel.setTaskAssignees(List.of(List.of("mavi")));
+        panel.setTaskCompleteListener(id -> { });
+        panel.setPersonalCompletion("mavi", java.util.Set.of("t1"));
+        viewModel.firePropertyChanged();
+
+        assertEquals(null, findButton(panel.getCards(), TaskListsPanel.UNDO_TEXT));
+        assertFalse(findButton(panel.getCards(), "✓ Done").isEnabled());
+    }
+
+    private static javax.swing.JButton findButton(java.awt.Container root, String text) {
+        for (java.awt.Component child : root.getComponents()) {
+            if (child instanceof javax.swing.JButton && text.equals(((javax.swing.JButton) child).getText())) {
+                return (javax.swing.JButton) child;
+            }
+            if (child instanceof java.awt.Container) {
+                final javax.swing.JButton found = findButton((java.awt.Container) child, text);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean hasLabel(java.awt.Container root, String text) {
+        for (java.awt.Component child : root.getComponents()) {
+            if (child instanceof JLabel && text.equals(((JLabel) child).getText())) {
+                return true;
+            }
+            if (child instanceof java.awt.Container && hasLabel((java.awt.Container) child, text)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
